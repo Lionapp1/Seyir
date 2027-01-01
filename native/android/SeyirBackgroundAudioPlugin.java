@@ -27,11 +27,9 @@ public class SeyirBackgroundAudioPlugin extends Plugin {
 
     @PermissionCallback
     private void notificationPermissionResult(PluginCall call) {
-        if (getPermissionState("notifications") == PermissionState.GRANTED) {
-            call.resolve();
-        } else {
-            call.reject("Medya bildirimleri için bildirim izni gerekli.");
-        }
+        // Media-session playback is allowed even when ordinary notifications are denied.
+        // Keep audio playback available; Android may still surface media controls via the session.
+        call.resolve();
     }
 
     @PluginMethod
