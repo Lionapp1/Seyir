@@ -25,11 +25,16 @@ for name in ("SeyirBackgroundAudioPlugin.java", "SeyirMediaService.java"):
 main_activity.write_text(f"""package {package_name};
 
 import android.os.Bundle;
+import android.graphics.Color;
+import android.view.View;
 import com.getcapacitor.BridgeActivity;
 
 public class MainActivity extends BridgeActivity {{
     @Override
     public void onCreate(Bundle savedInstanceState) {{
+        getWindow().setStatusBarColor(Color.BLACK);
+        getWindow().setNavigationBarColor(Color.BLACK);
+        getWindow().getDecorView().setSystemUiVisibility(0);
         registerPlugin(SeyirBackgroundAudioPlugin.class);
         super.onCreate(savedInstanceState);
     }}
@@ -70,4 +75,4 @@ if "SeyirMediaService" not in manifest_text:
     manifest_text = re.sub(r"(<application\b[^>]*>)", r"\1\n" + service, manifest_text, count=1)
 
 manifest.write_text(manifest_text, encoding="utf-8")
-print("Seyir Media3 arka plan servisi ve Capacitor köprüsü hazır.")
+print("Seyir Media3 servisi, koyu sistem durum çubuğu ve gezinme çubuğu hazır.")
