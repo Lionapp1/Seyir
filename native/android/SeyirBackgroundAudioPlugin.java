@@ -1,8 +1,6 @@
 package __PACKAGE__;
 
 import android.content.Intent;
-import android.Manifest;
-import android.content.pm.PackageManager;
 import android.os.Build;
 import android.graphics.Color;
 import android.view.View;
@@ -10,27 +8,9 @@ import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
-import com.getcapacitor.annotation.Permission;
-import com.getcapacitor.annotation.PermissionCallback;
 
-@CapacitorPlugin(name = "SeyirBackgroundAudio", permissions = {@Permission(alias = "notifications", strings = {Manifest.permission.POST_NOTIFICATIONS})})
+@CapacitorPlugin(name = "SeyirBackgroundAudio")
 public class SeyirBackgroundAudioPlugin extends Plugin {
-    @PluginMethod
-    public void requestNotifications(PluginCall call) {
-        if (Build.VERSION.SDK_INT < 33 || getContext().checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED) {
-            call.resolve();
-            return;
-        }
-        requestPermissionForAlias("notifications", call, "notificationPermissionResult");
-    }
-
-    @PermissionCallback
-    private void notificationPermissionResult(PluginCall call) {
-        // Media-session playback is allowed even when ordinary notifications are denied.
-        // Keep audio playback available; Android may still surface media controls via the session.
-        call.resolve();
-    }
-
     @PluginMethod
     public void setSystemBars(PluginCall call) {
         Boolean light = call.getBoolean("light", false);
