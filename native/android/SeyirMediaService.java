@@ -12,6 +12,7 @@ import androidx.media3.common.AudioAttributes;
 import androidx.media3.common.MediaItem;
 import androidx.media3.common.MediaMetadata;
 import androidx.media3.exoplayer.ExoPlayer;
+import androidx.media3.exoplayer.DefaultRenderersFactory;
 import androidx.media3.datasource.DefaultDataSource;
 import androidx.media3.datasource.DefaultHttpDataSource;
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory;
@@ -65,14 +66,20 @@ public class SeyirMediaService extends MediaSessionService {
     @Override
     public void onCreate() {
         super.onCreate();
+        java.util.Map<String, String> requestHeaders = new java.util.HashMap<>();
+        requestHeaders.put("Accept", "*/*");
+        requestHeaders.put("Referer", "https://www.youtube.com/");
+        requestHeaders.put("Origin", "https://www.youtube.com");
         DefaultHttpDataSource.Factory httpFactory = new DefaultHttpDataSource.Factory()
-            .setUserAgent("Mozilla/5.0 (Linux; Android 13; Mobile) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36 Seyir/1.0")
-            .setDefaultRequestProperties(java.util.Collections.singletonMap("Accept", "*/*"))
+            .setUserAgent("Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36")
+            .setDefaultRequestProperties(requestHeaders)
             .setAllowCrossProtocolRedirects(true)
             .setConnectTimeoutMs(15000)
             .setReadTimeoutMs(30000);
         DefaultDataSource.Factory dataSourceFactory = new DefaultDataSource.Factory(this, httpFactory);
-        player = new ExoPlayer.Builder(this)
+        DefaultRenderersFactory renderersFactory = new DefaultRenderersFactory(this)
+            .setEnableDecoderFallback(true);
+        player = new ExoPlayer.Builder(this, renderersFactory)
             .setMediaSourceFactory(new DefaultMediaSourceFactory(dataSourceFactory))
             .build();
         AudioAttributes audioAttributes = new AudioAttributes.Builder()
@@ -86,23 +93,23 @@ public class SeyirMediaService extends MediaSessionService {
             @Override
             public void onPlayerError(androidx.media3.common.PlaybackException error) {
                 Log.e("SeyirMediaService", "Media3 playback failed: " + error.getErrorCodeName(), error);
-                if (fallbackCandidateIndex < fallbackCandidates.length()) {
+                while (fallbackCandidateIndex < fallbackCandidates.length()) {
                     JSONObject candidate = fallbackCandidates.optJSONObject(fallbackCandidateIndex++);
-                    if (candidate != null) {
-                        String nextUrl = candidate.optString("url", "");
-                        String nextMime = normalizedMime(candidate.optString("mimeType", ""), nextUrl);
-                        if (!nextUrl.isEmpty()) {
-                            MediaItem next = new MediaItem.Builder().setUri(Uri.parse(nextUrl))
-                                .setMimeType(nextMime)
-                                .setMediaMetadata(player.getMediaMetadata()).build();
-                            player.setMediaItem(next);
-                            player.prepare();
-                            player.play();
-                            return;
-                        }
-                    }
+                    if (candidate == null) continue;
+                    String nextUrl = candidate.optString("url", "").trim();
+                    if (nextUrl.isEmpty()) continue;
+                    String nextMime = normalizedMime(candidate.optString("mimeType", ""), nextUrl);
+                    Log.w("SeyirMediaService", "Trying fallback stream " + fallbackCandidateIndex + "/" + fallbackCandidates.length());
+                    MediaItem next = new MediaItem.Builder().setUri(Uri.parse(nextUrl))
+                        .setMimeType(nextMime)
+                        .setMediaMetadata(player.getMediaMetadata()).build();
+                    player.setMediaItem(next);
+                    player.prepare();
+                    player.play();
+                    return;
                 }
-                notifyPlaybackError("Medya akışı açılamadı: " + error.getErrorCodeName());
+                notifyPlaybackError("Medya akışı açılamadı: " + error.getErrorCodeName()
+                    + " (kod " + error.errorCode + "). Kaynak biçimi, erişim izni veya cihaz codec desteği kontrol edilmeli.");
             }
             @Override
             public void onPlaybackStateChanged(int playbackState) {
