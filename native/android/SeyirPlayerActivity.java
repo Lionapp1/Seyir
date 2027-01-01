@@ -22,9 +22,6 @@ import android.app.PictureInPictureParams;
 import android.util.Rational;
 import android.view.GestureDetector;
 import android.view.MotionEvent;
-import android.webkit.WebView;
-import android.webkit.WebSettings;
-import android.webkit.WebViewClient;
 import org.json.JSONArray;
 import org.json.JSONObject;
 import androidx.annotation.Nullable;
@@ -46,7 +43,6 @@ public class SeyirPlayerActivity extends Activity {
     private JSONArray candidates = new JSONArray();
     private String title = "Seyir";
     private TextView status;
-    private WebView webFallback;
     private String videoId = "";
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
     private Runnable fallbackRunnable;
@@ -127,16 +123,6 @@ public class SeyirPlayerActivity extends Activity {
         playerView.setResizeMode(AspectRatioFrameLayout.RESIZE_MODE_FIT);
         playerView.setControllerAutoShow(true);
         root.addView(playerView, new FrameLayout.LayoutParams(-1, -1));
-        webFallback = new WebView(this);
-        webFallback.setBackgroundColor(Color.BLACK);
-        WebSettings webSettings = webFallback.getSettings();
-        webSettings.setJavaScriptEnabled(true);
-        webSettings.setDomStorageEnabled(true);
-        webSettings.setMediaPlaybackRequiresUserGesture(false);
-        webFallback.setWebViewClient(new WebViewClient());
-        webFallback.setVisibility(View.GONE);
-        root.addView(webFallback, new FrameLayout.LayoutParams(-1, -1));
-
         LinearLayout top = new LinearLayout(this);
         top.setGravity(Gravity.CENTER_VERTICAL);
         top.setOrientation(LinearLayout.HORIZONTAL);
@@ -216,7 +202,6 @@ public class SeyirPlayerActivity extends Activity {
                     }
                     @Override public void onPlaybackStateChanged(int state) {
                         if (state == Player.STATE_BUFFERING) {
-                            if (webFallback != null) webFallback.setVisibility(View.GONE);
                             playerView.setVisibility(View.VISIBLE);
                             status.setVisibility(View.VISIBLE);
                             status.setText("Video yükleniyor…");
@@ -274,19 +259,7 @@ public class SeyirPlayerActivity extends Activity {
         status.setVisibility(View.VISIBLE);
         status.setText(detail);
         if (fallbackRunnable != null) mainHandler.removeCallbacks(fallbackRunnable);
-        fallbackRunnable = () -> {
-            // Wait until the service has tried every progressive/HLS candidate.
-            if (controller != null && controller.getPlayerError() != null && webFallback != null && !videoId.isEmpty()) {
-                playerView.setVisibility(View.GONE);
-                webFallback.setVisibility(View.VISIBLE);
-                status.setVisibility(View.VISIBLE);
-                status.setText("Alternatif gömülü oynatıcı başlatılıyor…");
-                String html = "<!doctype html><html><head><meta name='viewport' content='width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no'><style>html,body,#player{margin:0;width:100%;height:100%;background:#000;overflow:hidden}iframe{border:0;width:100%;height:100%}</style></head><body><div id='player'></div><script src='https://www.youtube.com/iframe_api'></script><script>function onYouTubeIframeAPIReady(){new YT.Player('player',{videoId:'" + videoId + "',playerVars:{autoplay:1,playsinline:1,rel:0,modestbranding:1}})}</script></body></html>";
-                webFallback.loadDataWithBaseURL("https://www.youtube-nocookie.com/", html, "text/html", "UTF-8", null);
-                status.postDelayed(() -> { if (webFallback != null && webFallback.getVisibility() == View.VISIBLE) status.setVisibility(View.GONE); }, 2500);
-            }
-        };
-        mainHandler.postDelayed(fallbackRunnable, 2500);
+        status.setText("Bu video akışı Media3 tarafından açılamadı. Başka bir kalite veya kaynak seçebilirsin.");
     }
 
     private void showQualityMenu(View anchor) {
@@ -335,7 +308,6 @@ public class SeyirPlayerActivity extends Activity {
 
     @Override protected void onDestroy() {
         mainHandler.removeCallbacksAndMessages(null);
-        if (webFallback != null) { webFallback.stopLoading(); webFallback.destroy(); webFallback = null; }
         if (playerView != null) playerView.setPlayer(null);
         if (controllerFuture != null) MediaController.releaseFuture(controllerFuture);
         active = false;
