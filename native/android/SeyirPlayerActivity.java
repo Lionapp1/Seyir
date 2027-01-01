@@ -9,6 +9,10 @@ import android.view.WindowManager;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.TextView;
+import android.widget.ImageView;
+import android.graphics.BitmapFactory;
+import java.net.URL;
+import java.net.HttpURLConnection;
 import android.widget.ImageButton;
 import android.widget.PopupMenu;
 import android.graphics.Typeface;
@@ -47,6 +51,9 @@ public class SeyirPlayerActivity extends Activity {
     private String videoId = "";
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
     private Runnable fallbackRunnable;
+    private final java.util.List<LinearLayout> queueCards = new java.util.ArrayList<>();
+    private final java.util.List<TextView> queueMeta = new java.util.ArrayList<>();
+    private LinearLayout topBar;
     private int dp(float v) { return (int)(v * getResources().getDisplayMetrics().density + 0.5f); }
     private String playerMode = "seyir";
     private SharedPreferences playerPrefs;
@@ -58,7 +65,9 @@ public class SeyirPlayerActivity extends Activity {
         playerView.setControllerAutoShow(true);
         playerView.setControllerHideOnTouch(true);
         playerView.setControllerShowTimeoutMs("minimal".equals(playerMode) ? 2200 : 4500);
-        playerView.setResizeMode("cinema".equals(playerMode) ? AspectRatioFrameLayout.RESIZE_MODE_ZOOM : AspectRatioFrameLayout.RESIZE_MODE_FIT);
+        boolean cinema = "cinema".equals(playerMode);
+        playerView.setResizeMode(cinema ? AspectRatioFrameLayout.RESIZE_MODE_ZOOM : AspectRatioFrameLayout.RESIZE_MODE_FIT);
+        if (topBar != null) topBar.setVisibility("minimal".equals(playerMode) ? View.GONE : View.VISIBLE);
         if ("mini".equals(playerMode) && Build.VERSION.SDK_INT >= 26) {
             try { enterPictureInPictureMode(new PictureInPictureParams.Builder().setAspectRatio(new Rational(16, 9)).build()); }
             catch (Exception ignored) {}
@@ -125,7 +134,8 @@ public class SeyirPlayerActivity extends Activity {
         playerView.setResizeMode(AspectRatioFrameLayout.RESIZE_MODE_FIT);
         playerView.setControllerAutoShow(true);
         root.addView(playerView, new FrameLayout.LayoutParams(-1, -1));
-        LinearLayout top = new LinearLayout(this);
+        topBar = new LinearLayout(this);
+        LinearLayout top = topBar;
         top.setGravity(Gravity.CENTER_VERTICAL);
         top.setOrientation(LinearLayout.HORIZONTAL);
         top.setPadding(dp(10), dp(8), dp(10), dp(8));
@@ -211,6 +221,12 @@ public class SeyirPlayerActivity extends Activity {
                 item.setOrientation(LinearLayout.VERTICAL);
                 item.setPadding(dp(10), dp(7), dp(10), dp(7));
                 item.setBackgroundColor(0xFF202637);
+                ImageView thumbnail = new ImageView(this);
+                thumbnail.setScaleType(ImageView.ScaleType.CENTER_CROP);
+                thumbnail.setBackgroundColor(0xFF263449);
+                item.addView(thumbnail, new LinearLayout.LayoutParams(dp(164), dp(88)));
+                String artworkUrl = entry.optString("artwork", "");
+                if (!artworkUrl.isEmpty()) loadQueueArtwork(thumbnail, artworkUrl);
                 TextView itemTitle = new TextView(this);
                 itemTitle.setText(entry.optString("title", "Seyir videosu"));
                 itemTitle.setTextColor(Color.WHITE);
@@ -223,6 +239,7 @@ public class SeyirPlayerActivity extends Activity {
                 itemMeta.setTextColor(0xFFABB5CA);
                 itemMeta.setTextSize(10);
                 item.addView(itemMeta);
+                queueCards.add(item); queueMeta.add(itemMeta);
                 LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(184), -2);
                 lp.rightMargin = dp(8);
                 queueRow.addView(item, lp);
@@ -230,6 +247,7 @@ public class SeyirPlayerActivity extends Activity {
                     if (controller != null) {
                         controller.seekTo(itemIndex, 0L);
                         controller.play();
+                        updateQueueHighlight(itemIndex);
                     }
                 });
             }
@@ -251,6 +269,10 @@ public class SeyirPlayerActivity extends Activity {
                     @Override public void onPlayerError(androidx.media3.common.PlaybackException error) {
                         showPlaybackError(error);
                     }
+                    @Override public void onMediaItemTransition(@Nullable MediaItem mediaItem, int reason) {
+                        updateQueueHighlight(controller.getCurrentMediaItemIndex());
+                        if (mediaItem != null && mediaItem.mediaMetadata.title != null) heading.setText(mediaItem.mediaMetadata.title);
+                    }
                     @Override public void onPlaybackStateChanged(int state) {
                         if (state == Player.STATE_BUFFERING) {
                             playerView.setVisibility(View.VISIBLE);
@@ -264,6 +286,7 @@ public class SeyirPlayerActivity extends Activity {
                         }
                     }
                 });
+                updateQueueHighlight(controller.getCurrentMediaItemIndex());
                 // The service can fail before this Activity finishes binding. Read its current
                 // state after attaching the listener so an early error is never silently lost.
                 androidx.media3.common.PlaybackException existingError = controller.getPlayerError();
@@ -310,6 +333,40 @@ public class SeyirPlayerActivity extends Activity {
         status.setText(detail);
         if (fallbackRunnable != null) mainHandler.removeCallbacks(fallbackRunnable);
         status.setText("Bu video akışı Media3 tarafından açılamadı. Başka bir kalite veya kaynak seçebilirsin.");
+    }
+
+
+    private void updateQueueHighlight(int activeIndex) {
+        for (int i = 0; i < queueCards.size(); i++) {
+            boolean selected = i == activeIndex;
+            android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
+            bg.setColor(selected ? 0xFF172B42 : 0xFF202637);
+            bg.setCornerRadius(dp(10));
+            bg.setStroke(dp(selected ? 2 : 1), selected ? 0xFF48B8FF : 0x33445566);
+            queueCards.get(i).setBackground(bg);
+            queueMeta.get(i).setText(selected ? "● ŞİMDİ OYNUYOR" : "Sıradaki video");
+            queueMeta.get(i).setTextColor(selected ? 0xFF68C5FF : 0xFFABB5CA);
+        }
+    }
+
+    private void loadQueueArtwork(ImageView target, String imageUrl) {
+        target.setTag(imageUrl);
+        new Thread(() -> {
+            HttpURLConnection connection = null;
+            try {
+                connection = (HttpURLConnection) new URL(imageUrl).openConnection();
+                connection.setConnectTimeout(6000);
+                connection.setReadTimeout(8000);
+                connection.setInstanceFollowRedirects(true);
+                android.graphics.Bitmap bitmap = BitmapFactory.decodeStream(connection.getInputStream());
+                if (bitmap != null) runOnUiThread(() -> {
+                    if (imageUrl.equals(target.getTag())) target.setImageBitmap(bitmap);
+                });
+            } catch (Exception ignored) {
+            } finally {
+                if (connection != null) connection.disconnect();
+            }
+        }).start();
     }
 
     private void showQualityMenu(View anchor) {
