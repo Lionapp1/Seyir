@@ -1,0 +1,47 @@
+name: Seyir Android APK
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Kaynak kodu al
+        uses: actions/checkout@v4
+      - name: Node.js kur
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Java 21 kur
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Android SDK kur
+        uses: android-actions/setup-android@v3
+      - name: Bağımlılıkları yükle
+        run: npm install
+      - name: Web uygulamasını derle
+        run: npm run build
+      - name: Android projesini hazırla
+        run: |
+          npx cap add android
+          npx cap sync android
+      - name: Debug APK oluştur
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug
+      - name: APK artifact yükle
+        uses: actions/upload-artifact@v4
+        with:
+          name: Seyir-Android-debug
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 30
+      - name: Derleme özeti
+        run: echo "Seyir Android debug APK üretildi." >> "$GITHUB_STEP_SUMMARY"
