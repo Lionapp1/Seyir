@@ -123,3 +123,5 @@ body{padding:0;margin:0;background:var(--bg)}
  .watch-page .description-card summary{flex-wrap:wrap}
  .watch-page .description-card summary span{margin-left:0}
 }
+
+.watch-page{padding-top:0!important}.watch-page .player-head{padding-top:calc(10px + env(safe-area-inset-top))!important}
