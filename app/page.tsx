@@ -45,13 +45,16 @@ export default function Page(){
    if(!progressive.length&&!data.hls&&!data.dash)throw Error("Bu sunucuda oynatılabilir akış yok");
    return {base,data};
   });
+  let pipedFailure="Piped aynaları yanıt vermedi";
   try{
    const winner=await Promise.any(attempts);
    preferredApi=APIS.indexOf(winner.base);
    setApiName(new URL(winner.base).host);
    responseCache.set(path,{at:Date.now(),data:winner.data});
    return {...winner.data,__seyirApiBase:winner.base};
-  }catch{
+  }catch(pipedError){
+   const pipedErrors=pipedError instanceof AggregateError?Array.from(pipedError.errors):[pipedError];
+   pipedFailure=pipedErrors.map((x:any)=>String(x?.message||x)).slice(0,5).join(" | ")||pipedFailure;
    const mirrorAttempts=INVIDIOUS_APIS.filter(base=>!excluded.includes("invidious:"+base)).map(async(base)=>{
     const response=await fetch(base+"/api/v1/videos/"+encodeURIComponent(id),{headers:{Accept:"application/json"},signal:AbortSignal.timeout(8500),cache:"no-store"});
     if(!response.ok)throw Error("Invidious HTTP "+response.status);
@@ -67,7 +70,7 @@ export default function Page(){
     return {...mirror.data,__seyirApiBase:"invidious:"+mirror.base};
    }catch(mirrorError){
     const details=(mirrorError instanceof AggregateError?Array.from(mirrorError.errors):[mirrorError]).map((x:any)=>String(x?.message||x)).slice(0,6).join(" | ");
-    throw new Error("Piped ve Invidious kaynakları akış vermedi. Invidious: "+(details||"yanıt alınamadı"));
+    throw new Error("Video akışı alınamadı. Piped: "+pipedFailure+". Invidious: "+(details||"yanıt alınamadı"));
    }
   }
  },[]);
