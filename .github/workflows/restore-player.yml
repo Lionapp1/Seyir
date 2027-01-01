@@ -1,34 +1,28 @@
 name: Restore SeyirPlayerActivity
 on:
   workflow_dispatch:
-  push:
-    paths:
-      - '.github/workflows/restore-player.yml'
 jobs:
   restore:
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
-      - name: Checkout main
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
         with:
-          path: main
-          token: ${{ secrets.GITHUB_TOKEN }}
-      - name: Checkout good commit
-        uses: actions/checkout@v4
-        with:
-          ref: 8f92454d20c76709c9a5115d6495c7a4a6468b70
-          path: good
-      - name: Copy and push restored player
-        working-directory: main
+          fetch-depth: 0
+          persist-credentials: true
+      - name: Restore file
         run: |
-          set -eux
-          cp ../good/native/android/SeyirPlayerActivity.java native/android/SeyirPlayerActivity.java
-          wc -c native/android/SeyirPlayerActivity.java
+          set -euxo pipefail
+          URL="https://raw.githubusercontent.com/Lionapp1/Seyir/8f92454d20c76709c9a5115d6495c7a4a6468b70/native/android/SeyirPlayerActivity.java"
+          curl -fsSL "$URL" -o native/android/SeyirPlayerActivity.java
+          echo "bytes=$(wc -c < native/android/SeyirPlayerActivity.java)"
+          test "$(wc -c < native/android/SeyirPlayerActivity.java)" -gt 30000
           grep -q onDestroy native/android/SeyirPlayerActivity.java
-          git config user.name "Seyir CI"
-          git config user.email "ci@seyir.app"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add native/android/SeyirPlayerActivity.java
-          git commit -m "fix: SeyirPlayerActivity.java iyi committen geri yüklendi"
-          git push
+          git status
+          git commit -m "fix: restore SeyirPlayerActivity.java from 8f92454d"
+          git pull --rebase origin main || true
+          git push origin HEAD:main
