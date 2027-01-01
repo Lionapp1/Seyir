@@ -8,7 +8,8 @@ const NativeAudio=registerPlugin<NativeBackgroundAudio>("SeyirBackgroundAudio");
 type Video={title:string;url?:string;thumbnail?:string;duration?:number;uploader?:string;uploaderAvatar?:string;uploadedDate?:string;views?:number;uploaderVerified?:boolean;uploaderUrl?:string};
 type Stream={title:string;uploader:string;__seyirApiBase?:string;description?:string;thumbnailUrl?:string;hls?:string|null;dash?:string|null;videoStreams?:{url:string;height?:number;videoOnly?:boolean;quality:string;mimeType?:string}[];audioStreams?:{url:string;mimeType?:string;bitrate?:number}[]};
 type LocalState={saved:string[];liked:string[];history:string[];subscriptions:string[];playlists:Record<string,string[]>};
-const APIS=[...new Set([process.env.NEXT_PUBLIC_PIPED_API_BASE||"", "https://pipedapi.kavin.rocks","https://pipedapi.leptons.xyz","https://pipedapi.nosebs.ru","https://pipedapi-libre.kavin.rocks","https://piped-api.privacy.com.de","https://pipedapi.adminforge.de","https://api.piped.yt","https://pipedapi.drgns.space","https://pipedapi.owo.si","https://pipedapi.ducks.party","https://piped-api.codespace.cz","https://pipedapi.reallyaweso.me","https://api.piped.private.coffee","https://pipedapi.darkness.services","https://pipedapi.orangenet.cc"].filter(Boolean))];
+const APIS=[...new Set([process.env.NEXT_PUBLIC_PIPED_API_BASE||"", "https://pipedapi.ducks.party","https://api.piped.private.coffee","https://api.piped.minionflo.net","https://api.piped.projectsegfau.lt","https://pipedapi.eu.projectsegfau.lt","https://pipedapi.in.projectsegfau.lt","https://pipedapi.qwik.space","https://pipedapi.aeong.one","https://yapi.vyper.me"].filter(Boolean))];
+const INVIDIOUS_APIS=["https://inv.nadeko.net","https://inv-ygg.nadeko.net","https://invidious.nerdvpn.de","https://invidious.tiekoetter.com","https://yt.chocolatemoo53.com"];
 let preferredApi=0;
 const cats=["Tümü","Müzik","Oyun","Spor","Canlı","Teknoloji","Eğlence","Eğitim","Bilim","Podcast"];
 const idOf=(v:Video)=>v.url?.match(/[?&]v=([^&]+)/)?.[1]||v.url?.split("/").filter(Boolean).pop()||"";
@@ -24,7 +25,40 @@ export default function Page(){
  const sentinelRef=useRef<HTMLDivElement|null>(null),feedGeneration=useRef(0),playerGeneration=useRef(0),videoRef=useRef<HTMLVideoElement|null>(null),audioRef=useRef<HTMLAudioElement|null>(null),playerFrameRef=useRef<HTMLDivElement|null>(null),failedStreamApisRef=useRef<Record<string,string[]>>({});
  const persist=(next:LocalState)=>{setLocal(next);try{localStorage.setItem("seyir-data",JSON.stringify(next));}catch{}};
  const api=useCallback(async(path:string)=>{const cached=responseCache.get(path);if(cached&&Date.now()-cached.at<25000)return cached.data;let last:unknown;const ordered=[...APIS.slice(preferredApi),...APIS.slice(0,preferredApi)];for(let i=0;i<ordered.length;i+=8){const batch=ordered.slice(i,i+8);const attempts=batch.map(async(base)=>{const cleanBase=base.endsWith("/")?base.slice(0,-1):base;const res=await fetch(cleanBase+path,{headers:{Accept:"application/json"},signal:AbortSignal.timeout(5000),cache:"no-store"});if(!res.ok)throw Error(new URL(base).host+" HTTP "+res.status);const data=await res.json();return {base,data};});try{const winner=await Promise.any(attempts);preferredApi=APIS.indexOf(winner.base);setApiName(new URL(winner.base).host);responseCache.set(path,{at:Date.now(),data:winner.data});if(responseCache.size>120)responseCache.delete(responseCache.keys().next().value as string);return winner.data;}catch(e){last=e;}}throw last||Error("Piped API erişilemiyor");},[]);
- const fetchPlayableStream=useCallback(async(id:string)=>{const path="/streams/"+encodeURIComponent(id);const excluded=failedStreamApisRef.current[id]||[];const available=APIS.filter(base=>!excluded.includes(base));if(!available.length)throw Error("Denenecek başka video kaynağı kalmadı");const attempts=available.map(async(base)=>{const cleanBase=base.endsWith("/")?base.slice(0,-1):base;const response=await fetch(cleanBase+path,{headers:{Accept:"application/json"},signal:AbortSignal.timeout(8500),cache:"no-store"});if(!response.ok)throw Error("HTTP "+response.status);const data=await response.json();const progressive=(data.videoStreams||[]).filter((x:{videoOnly?:boolean;url?:string})=>!x.videoOnly&&Boolean(x.url));if(!progressive.length&&!data.hls)throw Error("Bu sunucuda oynatılabilir akış yok");return {base,data};});const winner=await Promise.any(attempts);preferredApi=APIS.indexOf(winner.base);setApiName(new URL(winner.base).host);responseCache.set(path,{at:Date.now(),data:winner.data});return {...winner.data,__seyirApiBase:winner.base};},[]);
+ const fetchPlayableStream=useCallback(async(id:string)=>{
+  const path="/streams/"+encodeURIComponent(id);
+  const excluded=failedStreamApisRef.current[id]||[];
+  const available=APIS.filter(base=>!excluded.includes(base));
+  const attempts=available.map(async(base)=>{
+   const cleanBase=base.endsWith("/")?base.slice(0,-1):base;
+   const response=await fetch(cleanBase+path,{headers:{Accept:"application/json"},signal:AbortSignal.timeout(6500),cache:"no-store"});
+   if(!response.ok)throw Error("HTTP "+response.status);
+   const data=await response.json();
+   const progressive=(data.videoStreams||[]).filter((x:{videoOnly?:boolean;url?:string})=>!x.videoOnly&&Boolean(x.url));
+   if(!progressive.length&&!data.hls)throw Error("Bu sunucuda oynatılabilir akış yok");
+   return {base,data};
+  });
+  try{
+   const winner=await Promise.any(attempts);
+   preferredApi=APIS.indexOf(winner.base);
+   setApiName(new URL(winner.base).host);
+   responseCache.set(path,{at:Date.now(),data:winner.data});
+   return {...winner.data,__seyirApiBase:winner.base};
+  }catch{
+   const mirrorAttempts=INVIDIOUS_APIS.map(async(base)=>{
+    const response=await fetch(base+"/api/v1/videos/"+encodeURIComponent(id),{headers:{Accept:"application/json"},signal:AbortSignal.timeout(8500),cache:"no-store"});
+    if(!response.ok)throw Error("Invidious HTTP "+response.status);
+    const data=await response.json();
+    const formats=(data.formatStreams||[]).filter((x:{url?:string;type?:string})=>Boolean(x.url)&&(!x.type||x.type.startsWith("video/")));
+    if(!formats.length&&!data.hlsUrl)throw Error("Bu aynada doğrudan video akışı yok");
+    const videoStreams=formats.map((x:{url:string;type?:string;qualityLabel?:string;container?:string})=>({url:x.url,height:Number((x.qualityLabel||"").match(/(\\d+)p/)?.[1]||0),videoOnly:false,quality:x.qualityLabel||"Otomatik",mimeType:x.type||"video/"+(x.container||"mp4")}));
+    return {base,data:{title:data.title||"Video",uploader:data.author||"Bilinmeyen kanal",description:data.description||"",thumbnailUrl:data.videoThumbnails?.slice(-1)[0]?.url||"",videoStreams,hls:data.hlsUrl||null,audioStreams:[]}};
+   });
+   const mirror=await Promise.any(mirrorAttempts);
+   setApiName(new URL(mirror.base).host+" · alternatif");
+   return {...mirror.data,__seyirApiBase:"invidious:"+mirror.base};
+  }
+ },[]);
  const load=useCallback(async(q="")=>{const requestId=++feedGeneration.current;setBusy(true);setMoreBusy(false);setError("");setFeedQuery(q);setNextPage(null);setHasMore(true);try{const data=await api(q?"/search?q="+encodeURIComponent(q)+"&filter=videos":"/trending?region=TR");if(requestId!==feedGeneration.current)return;const list=Array.isArray(data)?data:(data.items||data.relatedStreams||[]);setItems(list.filter((v:Video)=>v.title&&v.thumbnail));setNextPage(data?.nextpage||null);setHasMore(q?Boolean(data?.nextpage):true);if(!list.length)setError("Bu aramada içerik bulunamadı.");}catch{if(requestId!==feedGeneration.current)return;setItems([]);setHasMore(false);setError("Piped API sunucularına erişilemiyor. Bağlantını kontrol edip yeniden deneyebilirsin.");}finally{if(requestId===feedGeneration.current)setBusy(false);}},[api]);
  const loadMore=useCallback(async()=>{if(moreBusy||busy||!hasMore||(section!=="Ana sayfa"&&section!=="Keşfet"))return;const requestId=feedGeneration.current;setMoreBusy(true);try{let q=feedQuery;let token=nextPage;if(!q&&!token){q="Türkiye";const first=await api("/search?q=Türkiye&filter=videos");if(requestId!==feedGeneration.current)return;const firstList=Array.isArray(first)?first:(first.items||[]);setFeedQuery(q);setNextPage(first?.nextpage||null);setHasMore(Boolean(first?.nextpage));setItems(old=>{const ids=new Set(old.map(idOf));return [...old,...firstList.filter((v:Video)=>v.title&&v.thumbnail&&!ids.has(idOf(v)))];});return;}if(!token||!q){setHasMore(false);return;}const data=await api("/nextpage/search?nextpage="+encodeURIComponent(token)+"&q="+encodeURIComponent(q)+"&filter=videos");if(requestId!==feedGeneration.current)return;const list=Array.isArray(data)?data:(data.items||[]);setNextPage(data?.nextpage||null);setHasMore(Boolean(data?.nextpage)&&list.length>0);setItems(old=>{const ids=new Set(old.map(idOf));return [...old,...list.filter((v:Video)=>v.title&&v.thumbnail&&!ids.has(idOf(v)))];});if(!list.length)setHasMore(false);}catch{if(requestId!==feedGeneration.current)return;setHasMore(false);setNotice("Yeni videolar şu anda yüklenemedi. Biraz sonra tekrar deneyebilirsin.");}finally{if(requestId===feedGeneration.current)setMoreBusy(false);}},[api,busy,feedQuery,hasMore,moreBusy,nextPage,section]);
  useEffect(()=>{const node=sentinelRef.current;if(!node||!hasMore)return;const observer=new IntersectionObserver(entries=>{if(entries[0]?.isIntersecting)loadMore();},{rootMargin:"900px 0px"});observer.observe(node);return()=>observer.disconnect();},[hasMore,loadMore]);
