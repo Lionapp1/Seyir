@@ -63,6 +63,15 @@ jobs:
           APK="android/app/build/outputs/apk/debug/app-debug.apk"
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs "$APK" | tee /tmp/seyir-signature.txt
           "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" | grep -E "^(package:|application-label:)"
+          KEY_FP="$(keytool -list -v -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey | awk -F'SHA256: ' '/SHA256:/{print $2; exit}' | tr -d ':[:space:]' | tr '[:upper:]' '[:lower:]')"
+          APK_FP="$(awk -F'digest: ' '/Signer #1 certificate SHA-256 digest:/{print $2; exit}' /tmp/seyir-signature.txt | tr -d '[:space:]' | tr '[:upper:]' '[:lower:]')"
+          if [ -z "$KEY_FP" ] || [ "$KEY_FP" != "$APK_FP" ]; then
+            echo "::error::APK beklenen kalıcı imza anahtarıyla imzalanmadı. Güncelleme paketi reddedildi."
+            echo "Keystore fingerprint: $KEY_FP" >> "$GITHUB_STEP_SUMMARY"
+            echo "APK fingerprint: $APK_FP" >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+          echo "Stable signing fingerprint: $APK_FP" >> "$GITHUB_STEP_SUMMARY"
           echo "Signing cache hit: ${{ steps.signing_cache.outputs.cache-hit }}" >> "$GITHUB_STEP_SUMMARY"
           grep "Signer #1 certificate SHA-256 digest" /tmp/seyir-signature.txt >> "$GITHUB_STEP_SUMMARY"
       - name: APK artifact yükle
