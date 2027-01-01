@@ -32,6 +32,7 @@ public class SeyirMediaService extends MediaSessionService {
     private MediaSession mediaSession;
     private JSONArray fallbackCandidates = new JSONArray();
     private int fallbackCandidateIndex = 0;
+    private String fallbackMediaId = "";
 
     interface PlaybackCallback {
         void onReady();
@@ -91,20 +92,27 @@ public class SeyirMediaService extends MediaSessionService {
             @Override
             public void onPlayerError(androidx.media3.common.PlaybackException error) {
                 Log.e("SeyirMediaService", "Media3 playback failed: " + error.getErrorCodeName(), error);
-                while (fallbackCandidateIndex < fallbackCandidates.length()) {
-                    JSONObject candidate = fallbackCandidates.optJSONObject(fallbackCandidateIndex++);
-                    if (candidate == null) continue;
-                    String nextUrl = candidate.optString("url", "").trim();
-                    if (nextUrl.isEmpty()) continue;
-                    String nextMime = normalizedMime(candidate.optString("mimeType", ""), nextUrl);
-                    Log.w("SeyirMediaService", "Trying fallback stream " + fallbackCandidateIndex + "/" + fallbackCandidates.length());
-                    MediaItem next = new MediaItem.Builder().setUri(Uri.parse(nextUrl))
-                        .setMimeType(nextMime)
-                        .setMediaMetadata(player.getMediaMetadata()).build();
-                    player.setMediaItem(next);
-                    player.prepare();
-                    player.play();
-                    return;
+                String failedMediaId = player.getCurrentMediaItem() == null ? "" : player.getCurrentMediaItem().mediaId;
+                if (!failedMediaId.isEmpty() && failedMediaId.equals(fallbackMediaId)) {
+                    while (fallbackCandidateIndex < fallbackCandidates.length()) {
+                        JSONObject candidate = fallbackCandidates.optJSONObject(fallbackCandidateIndex++);
+                        if (candidate == null) continue;
+                        String nextUrl = candidate.optString("url", "").trim();
+                        if (nextUrl.isEmpty()) continue;
+                        String nextMime = normalizedMime(candidate.optString("mimeType", ""), nextUrl);
+                        Log.w("SeyirMediaService", "Trying fallback stream " + fallbackCandidateIndex + "/" + fallbackCandidates.length());
+                        int currentIndex = player.getCurrentMediaItemIndex();
+                        long currentPosition = Math.max(0L, player.getCurrentPosition());
+                        MediaItem current = player.getCurrentMediaItem();
+                        MediaItem next = new MediaItem.Builder().setMediaId(current.mediaId)
+                            .setUri(Uri.parse(nextUrl)).setMimeType(nextMime)
+                            .setMediaMetadata(current.mediaMetadata).build();
+                        player.replaceMediaItem(currentIndex, next);
+                        player.seekTo(currentIndex, currentPosition);
+                        player.prepare();
+                        player.play();
+                        return;
+                    }
                 }
                 notifyPlaybackError("Medya akışı açılamadı: " + error.getErrorCodeName()
                     + " (kod " + error.errorCode + "). Kaynak biçimi, erişim izni veya cihaz codec desteği kontrol edilmeli.");
@@ -182,6 +190,7 @@ public class SeyirMediaService extends MediaSessionService {
                 } else if (startIndex >= queueItems.size()) {
                     startIndex = 0;
                 }
+                fallbackMediaId = queueItems.get(startIndex).mediaId;
                 player.setMediaItems(queueItems, startIndex, 0L);
                 player.prepare();
                 player.play();
