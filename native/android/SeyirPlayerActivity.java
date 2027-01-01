@@ -53,6 +53,8 @@ public class SeyirPlayerActivity extends Activity {
     private Runnable fallbackRunnable;
     private final java.util.List<LinearLayout> queueCards = new java.util.ArrayList<>();
     private final java.util.List<TextView> queueMeta = new java.util.ArrayList<>();
+    private LinearLayout rootLayout;
+    private boolean tabletLayoutMode = false;
     private LinearLayout topBar;
     private LinearLayout queuePanel;
     private int dp(float v) { return (int)(v * getResources().getDisplayMetrics().density + 0.5f); }
@@ -132,6 +134,8 @@ public class SeyirPlayerActivity extends Activity {
 
         boolean tabletLayout = getResources().getConfiguration().smallestScreenWidthDp >= 600;
         LinearLayout root = new LinearLayout(this);
+        rootLayout = root;
+        tabletLayoutMode = tabletLayout;
         root.setOrientation(tabletLayout ? LinearLayout.HORIZONTAL : LinearLayout.VERTICAL);
         root.setBackgroundColor(Color.BLACK);
 
@@ -351,6 +355,9 @@ public class SeyirPlayerActivity extends Activity {
                     @Override public void onPlayerError(androidx.media3.common.PlaybackException error) {
                         showPlaybackError(error);
                     }
+                    @Override public void onTimelineChanged(androidx.media3.common.Timeline timeline, int reason) {
+                        rebuildQueuePanelFromController();
+                    }
                     @Override public void onMediaItemTransition(@Nullable MediaItem mediaItem, int reason) {
                         updateQueueHighlight(controller.getCurrentMediaItemIndex());
                         if (mediaItem != null && mediaItem.mediaMetadata.title != null) heading.setText(mediaItem.mediaMetadata.title);
@@ -418,6 +425,118 @@ public class SeyirPlayerActivity extends Activity {
         if (fallbackRunnable != null) mainHandler.removeCallbacks(fallbackRunnable);
     }
 
+
+    private void rebuildQueuePanelFromController() {
+        if (rootLayout == null || controller == null) return;
+        if (queuePanel != null) {
+            rootLayout.removeView(queuePanel);
+            queuePanel = null;
+        }
+        queueCards.clear();
+        queueMeta.clear();
+        int count = controller.getMediaItemCount();
+        if (count <= 1) return;
+
+        LinearLayout panel = new LinearLayout(this);
+        queuePanel = panel;
+        panel.setOrientation(LinearLayout.VERTICAL);
+        panel.setPadding(dp(12), dp(12), dp(12), dp(12));
+        android.graphics.drawable.GradientDrawable panelBackground = new android.graphics.drawable.GradientDrawable();
+        panelBackground.setColor(0xFF10141F);
+        panelBackground.setCornerRadius(dp(tabletLayoutMode ? 0 : 16));
+        panelBackground.setStroke(dp(1), 0x333F9BFF);
+        panel.setBackground(panelBackground);
+
+        TextView header = new TextView(this);
+        header.setText("OYNATMA SIRASI  ·  " + count + " VİDEO");
+        header.setLetterSpacing(0.08f);
+        header.setTextColor(Color.WHITE);
+        header.setTextSize(12);
+        header.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+        LinearLayout.LayoutParams headerParams = new LinearLayout.LayoutParams(-1, -2);
+        headerParams.bottomMargin = dp(10);
+        panel.addView(header, headerParams);
+
+        LinearLayout rows = new LinearLayout(this);
+        rows.setOrientation(tabletLayoutMode ? LinearLayout.VERTICAL : LinearLayout.HORIZONTAL);
+        if (tabletLayoutMode) {
+            android.widget.ScrollView scroll = new android.widget.ScrollView(this);
+            scroll.setVerticalScrollBarEnabled(false);
+            scroll.addView(rows);
+            panel.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1f));
+        } else {
+            android.widget.HorizontalScrollView scroll = new android.widget.HorizontalScrollView(this);
+            scroll.setHorizontalScrollBarEnabled(false);
+            scroll.addView(rows);
+            panel.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1f));
+        }
+
+        for (int i = 0; i < count; i++) {
+            MediaItem media = controller.getMediaItemAt(i);
+            LinearLayout item = new LinearLayout(this);
+            item.setOrientation(tabletLayoutMode ? LinearLayout.HORIZONTAL : LinearLayout.VERTICAL);
+            item.setGravity(tabletLayoutMode ? Gravity.CENTER_VERTICAL : Gravity.TOP);
+            item.setPadding(dp(8), dp(8), dp(8), dp(8));
+
+            ImageView thumbnail = new ImageView(this);
+            thumbnail.setScaleType(ImageView.ScaleType.CENTER_CROP);
+            thumbnail.setBackgroundColor(0xFF263449);
+            item.addView(thumbnail, new LinearLayout.LayoutParams(dp(tabletLayoutMode ? 104 : 132), dp(tabletLayoutMode ? 64 : 74)));
+            Uri artwork = media.mediaMetadata.artworkUri;
+            if (artwork != null) loadQueueArtwork(thumbnail, artwork.toString());
+
+            LinearLayout textColumn = new LinearLayout(this);
+            textColumn.setOrientation(LinearLayout.VERTICAL);
+            textColumn.setGravity(Gravity.CENTER_VERTICAL);
+            LinearLayout.LayoutParams textParams = tabletLayoutMode
+                ? new LinearLayout.LayoutParams(0, -1, 1f)
+                : new LinearLayout.LayoutParams(-1, -2);
+            if (tabletLayoutMode) textParams.leftMargin = dp(10);
+            else textParams.topMargin = dp(6);
+            item.addView(textColumn, textParams);
+
+            TextView itemTitle = new TextView(this);
+            CharSequence mediaTitle = media.mediaMetadata.title;
+            itemTitle.setText(mediaTitle == null ? "Seyir videosu" : mediaTitle);
+            itemTitle.setTextColor(Color.WHITE);
+            itemTitle.setTextSize(tabletLayoutMode ? 12 : 11);
+            itemTitle.setMaxLines(2);
+            itemTitle.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            textColumn.addView(itemTitle);
+
+            TextView meta = new TextView(this);
+            meta.setText(i == controller.getCurrentMediaItemIndex() ? "Şimdi oynatılıyor" : "Sıradaki video");
+            meta.setTextColor(0xFFABB5CA);
+            meta.setTextSize(10);
+            LinearLayout.LayoutParams metaParams = new LinearLayout.LayoutParams(-1, -2);
+            metaParams.topMargin = dp(3);
+            textColumn.addView(meta, metaParams);
+
+            queueCards.add(item);
+            queueMeta.add(meta);
+            LinearLayout.LayoutParams itemParams = tabletLayoutMode
+                ? new LinearLayout.LayoutParams(-1, -2)
+                : new LinearLayout.LayoutParams(dp(156), -2);
+            if (tabletLayoutMode) itemParams.bottomMargin = dp(7);
+            else itemParams.rightMargin = dp(8);
+            rows.addView(item, itemParams);
+            final int itemIndex = i;
+            item.setOnClickListener(v -> {
+                if (controller != null && itemIndex < controller.getMediaItemCount()) {
+                    controller.seekTo(itemIndex, 0L);
+                    controller.play();
+                    updateQueueHighlight(itemIndex);
+                }
+            });
+        }
+
+        LinearLayout.LayoutParams panelParams = tabletLayoutMode
+            ? new LinearLayout.LayoutParams(dp(320), -1)
+            : new LinearLayout.LayoutParams(-1, dp(176));
+        rootLayout.addView(panel, panelParams);
+        panel.setVisibility("seyir".equals(playerMode) && !isInPictureInPictureMode() ? View.VISIBLE : View.GONE);
+        updateQueueHighlight(controller.getCurrentMediaItemIndex());
+    }
 
     private void updateQueueHighlight(int activeIndex) {
         for (int i = 0; i < queueCards.size(); i++) {
