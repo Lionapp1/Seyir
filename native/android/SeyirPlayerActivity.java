@@ -54,6 +54,7 @@ public class SeyirPlayerActivity extends Activity {
     private final java.util.List<LinearLayout> queueCards = new java.util.ArrayList<>();
     private final java.util.List<TextView> queueMeta = new java.util.ArrayList<>();
     private LinearLayout topBar;
+    private LinearLayout queuePanel;
     private int dp(float v) { return (int)(v * getResources().getDisplayMetrics().density + 0.5f); }
     private String playerMode = "seyir";
     private SharedPreferences playerPrefs;
@@ -67,7 +68,10 @@ public class SeyirPlayerActivity extends Activity {
         playerView.setControllerShowTimeoutMs("minimal".equals(playerMode) ? 2200 : 4500);
         boolean cinema = "cinema".equals(playerMode);
         playerView.setResizeMode(cinema ? AspectRatioFrameLayout.RESIZE_MODE_ZOOM : AspectRatioFrameLayout.RESIZE_MODE_FIT);
-        if (topBar != null) topBar.setVisibility("minimal".equals(playerMode) ? View.GONE : View.VISIBLE);
+        boolean minimal = "minimal".equals(playerMode);
+        if (topBar != null) topBar.setVisibility(minimal || cinema ? View.GONE : View.VISIBLE);
+        if (queuePanel != null) queuePanel.setVisibility("seyir".equals(playerMode) ? View.VISIBLE : View.GONE);
+        if (status != null && cinema) status.setBackgroundColor(0x99000000);
         if ("mini".equals(playerMode) && Build.VERSION.SDK_INT >= 26) {
             try { enterPictureInPictureMode(new PictureInPictureParams.Builder().setAspectRatio(new Rational(16, 9)).build()); }
             catch (Exception ignored) {}
@@ -206,11 +210,17 @@ public class SeyirPlayerActivity extends Activity {
         root.addView(status, new FrameLayout.LayoutParams(-1, dp(48), Gravity.BOTTOM));
         if (queueItems.length() > 1) {
             LinearLayout queueCard = new LinearLayout(this);
+            queuePanel = queueCard;
             queueCard.setOrientation(LinearLayout.VERTICAL);
             queueCard.setPadding(dp(14), dp(9), dp(14), dp(8));
-            queueCard.setBackgroundColor(0xEE10141F);
+            android.graphics.drawable.GradientDrawable queueBackground = new android.graphics.drawable.GradientDrawable();
+            queueBackground.setColor(0xEE10141F);
+            queueBackground.setCornerRadius(dp(16));
+            queueBackground.setStroke(dp(1), 0x333F9BFF);
+            queueCard.setBackground(queueBackground);
             TextView queueTitle = new TextView(this);
-            queueTitle.setText("SIRADAKİ VİDEOLAR");
+            queueTitle.setText("SIRADAKİLER  ·  " + queueItems.length() + " VİDEO");
+            queueTitle.setLetterSpacing(0.08f);
             queueTitle.setTextColor(Color.WHITE);
             queueTitle.setTextSize(12);
             queueTitle.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
@@ -259,7 +269,9 @@ public class SeyirPlayerActivity extends Activity {
             }
             scroll.addView(queueRow);
             queueCard.addView(scroll);
-            root.addView(queueCard, new FrameLayout.LayoutParams(-1, dp(112), Gravity.BOTTOM));
+            FrameLayout.LayoutParams queueParams = new FrameLayout.LayoutParams(-1, dp(174), Gravity.BOTTOM);
+            queueParams.setMargins(dp(12), 0, dp(12), dp(12));
+            root.addView(queueCard, queueParams);
         }
         setContentView(root);
 
