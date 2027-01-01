@@ -18,7 +18,7 @@ html,body{background:var(--bg);color:var(--text);min-height:100%;overscroll-beha
 .search,.search-suggestions,.search-suggestions button,.chip,.playlist-pill,.new-list input,.list-option{background:var(--surface);color:var(--text);border-color:var(--line)}
 .nav{color:var(--muted)}.nav.active,.nav:hover{background:var(--soft);color:var(--accent)}
 .note{background:var(--surface-2);color:var(--muted)}.note b{color:var(--accent)}
-.thumb{background:var(--surface-2)}.mobile{padding-bottom:calc(8px + env(safe-area-inset-bottom));height:calc(66px + env(safe-area-inset-bottom))}
+.thumb{background:var(--surface-2)}.mobile{box-sizing:border-box;padding:7px 4px calc(7px + env(safe-area-inset-bottom));height:calc(68px + env(safe-area-inset-bottom))}
 .mobile button{color:var(--muted)}.mobile button.active{color:var(--accent)}
 /* Player is a dedicated YouTube-style watch page, never a floating modal */
 .watch-mode{min-height:100dvh;background:var(--bg)}
