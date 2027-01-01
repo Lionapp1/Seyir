@@ -1,0 +1,68 @@
+name: Polish Media3 player
+on:
+  workflow_dispatch:
+jobs:
+  polish:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: true
+      - name: Polish player UI
+        run: |
+          set -euxo pipefail
+          python3 <<'PY'
+          from pathlib import Path
+          p = Path('native/android/SeyirPlayerActivity.java')
+          a = p.read_text()
+          before = a
+          a = a.replace(
+              'detail = "Akış başlatılamadı (" + error.getErrorCodeName() + "). Alternatif kaynaklar kontrol ediliyor.";',
+              'detail = "Akış açılamadı (" + error.getErrorCodeName() + "). Sonraki kalite / alternatif kaynak deneniyor…";'
+          )
+          old_s = '''status = new TextView(this);
+        status.setText("Video hazırlanıyor…");
+        status.setTextColor(Color.WHITE);
+        status.setTextSize(13);
+        status.setGravity(Gravity.CENTER);
+        playerStage.addView(status, new FrameLayout.LayoutParams(-1, dp(48), Gravity.BOTTOM));'''
+          new_s = '''status = new TextView(this);
+        status.setText("Video hazırlanıyor…");
+        status.setTextColor(Color.WHITE);
+        status.setTextSize(13);
+        status.setGravity(Gravity.CENTER);
+        status.setPadding(dp(16), dp(10), dp(16), dp(10));
+        status.setBackgroundColor(0xCC0B0F18);
+        FrameLayout.LayoutParams statusLp = new FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM);
+        statusLp.setMargins(dp(12), 0, dp(12), dp(12));
+        playerStage.addView(status, statusLp);'''
+          if old_s in a:
+              a = a.replace(old_s, new_s)
+              print('status patched')
+          else:
+              print('status already patched or missing')
+          a2 = a.replace(
+              'bg.setColor(selected ? 0xFF172B42 : 0xFF202637);\n            bg.setCornerRadius(dp(10));\n            bg.setStroke(dp(selected ? 2 : 1), selected ? 0xFF48B8FF : 0x33445566);',
+              'bg.setColor(selected ? 0xFF1A2740 : 0xFF161B28);\n            bg.setCornerRadius(dp(12));\n            bg.setStroke(dp(selected ? 2 : 1), selected ? 0xFF5369E8 : 0x22FFFFFF);'
+          )
+          if a2 != a:
+              print('highlight patched')
+              a = a2
+          a2 = a.replace(
+              'queueMeta.get(i).setTextColor(selected ? 0xFF68C5FF : 0xFFABB5CA);',
+              'queueMeta.get(i).setTextColor(selected ? 0xFF8BA0FF : 0xFF9AA3B5);'
+          )
+          if a2 != a:
+              print('meta color patched')
+              a = a2
+          p.write_text(a)
+          print('changed', a != before, 'bytes', len(a))
+          PY
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f native/android/SeyirPlayerActivity.java
+          if git diff --cached --quiet; then echo "no changes"; exit 0; fi
+          git commit -m "ui: Media3 status bar ve kuyruk vurgusu iyileştirildi"
+          git push origin HEAD:main
