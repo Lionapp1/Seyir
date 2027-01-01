@@ -83,6 +83,7 @@ for permission in (
     "android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK",
     "android.permission.WAKE_LOCK",
     "android.permission.POST_NOTIFICATIONS",
+    "android.permission.REQUEST_INSTALL_PACKAGES",
 ):
     if f'android:name="{permission}"' not in manifest_text:
         line = f'    <uses-permission android:name="{permission}" />\n'
