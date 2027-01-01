@@ -129,6 +129,7 @@ if "SeyirPlayerActivity" not in manifest_text:
             android:name=".SeyirPlayerActivity"
             android:exported="false"
             android:configChanges="keyboard|keyboardHidden|orientation|screenSize|smallestScreenSize|screenLayout|uiMode"
+            android:supportsPictureInPicture="true"
             android:theme="@android:style/Theme.Material.NoActionBar" />
 """
     manifest_text = re.sub(r"(<application\b[^>]*>)", r"\1\n" + activity, manifest_text, count=1)
