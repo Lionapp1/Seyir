@@ -16,6 +16,7 @@ import androidx.media3.datasource.DefaultDataSource;
 import androidx.media3.datasource.DefaultHttpDataSource;
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory;
 import android.app.PendingIntent;
+import android.util.Log;
 import androidx.media3.session.MediaSession;
 import androidx.media3.session.MediaSessionService;
 
@@ -33,7 +34,8 @@ public class SeyirMediaService extends MediaSessionService {
     public void onCreate() {
         super.onCreate();
         DefaultHttpDataSource.Factory httpFactory = new DefaultHttpDataSource.Factory()
-            .setUserAgent("Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 Seyir/1.0")
+            .setUserAgent("Mozilla/5.0 (Linux; Android 13; Mobile) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36 Seyir/1.0")
+            .setDefaultRequestProperties(java.util.Collections.singletonMap("Accept", "*/*"))
             .setAllowCrossProtocolRedirects(true)
             .setConnectTimeoutMs(15000)
             .setReadTimeoutMs(30000);
@@ -48,6 +50,12 @@ public class SeyirMediaService extends MediaSessionService {
         player.setAudioAttributes(audioAttributes, true);
         player.setWakeMode(C.WAKE_MODE_LOCAL);
         player.setHandleAudioBecomingNoisy(true);
+        player.addListener(new androidx.media3.common.Player.Listener() {
+            @Override
+            public void onPlayerError(androidx.media3.common.PlaybackException error) {
+                Log.e("SeyirMediaService", "Background audio playback failed: " + error.getErrorCodeName(), error);
+            }
+        });
         Intent launchIntent = new Intent();
         launchIntent.setClassName(getPackageName(), getPackageName() + ".MainActivity");
         PendingIntent sessionActivity = PendingIntent.getActivity(this, 0, launchIntent,
@@ -127,6 +135,17 @@ public class SeyirMediaService extends MediaSessionService {
             }
         }
         return super.onStartCommand(intent, flags, startId);
+    }
+
+    @Override
+    public void onTaskRemoved(Intent rootIntent) {
+        // Keep playback alive when Seyir is swiped away while audio is active.
+        if (player != null && player.getPlayWhenReady()
+                && player.getPlaybackState() != androidx.media3.common.Player.STATE_IDLE
+                && player.getPlaybackState() != androidx.media3.common.Player.STATE_ENDED) {
+            return;
+        }
+        stopSelf();
     }
 
     @Nullable
