@@ -2,7 +2,7 @@
 import {useCallback,useEffect,useMemo,useRef,useState} from "react";
 import {Home,Compass,Clapperboard,History,ListVideo,Clock3,ThumbsUp,Search,Bell,RefreshCw,X,Music2,Gamepad2,Trophy,Radio,Film,MonitorPlay,Plus,Play,Heart,Bookmark,Settings,ChevronDown,ExternalLink,SkipBack,SkipForward,Monitor,Sun,Moon,Palette,Volume2,Headphones,Maximize2,Pause} from "lucide-react";
 import {Capacitor,registerPlugin} from "@capacitor/core";
-type NativeBackgroundAudio={play(options:{url:string;title:string;artist:string;artwork:string;queue?:string;index?:number}):Promise<void>;pause():Promise<void>;resume():Promise<void>;stop():Promise<void>;seek(options:{position:number}):Promise<void>};
+type NativeBackgroundAudio={play(options:{url:string;title:string;artist:string;artwork:string;queue?:string;index?:number}):Promise<void>;pause():Promise<void>;resume():Promise<void>;stop():Promise<void>;seek(options:{position:number}):Promise<void>;setSystemBars(options:{light:boolean}):Promise<void>};
 const NativeAudio=registerPlugin<NativeBackgroundAudio>("SeyirBackgroundAudio");
 
 type Video={title:string;url?:string;thumbnail?:string;duration?:number;uploader?:string;uploaderAvatar?:string;uploadedDate?:string;views?:number;uploaderVerified?:boolean;uploaderUrl?:string};
@@ -28,7 +28,7 @@ export default function Page(){
  useEffect(()=>{const node=sentinelRef.current;if(!node||!hasMore)return;const observer=new IntersectionObserver(entries=>{if(entries[0]?.isIntersecting)loadMore();},{rootMargin:"900px 0px"});observer.observe(node);return()=>observer.disconnect();},[hasMore,loadMore]);
  useEffect(()=>{const q=term.trim();if(!q){setSuggestions([]);return;}let active=true;const timer=setTimeout(async()=>{try{const data=await api("/suggestions?query="+encodeURIComponent(q));if(active)setSuggestions(Array.isArray(data)?data.filter((x:string)=>typeof x==="string").slice(0,7):[]);}catch{if(active)setSuggestions([]);}},280);return()=>{active=false;clearTimeout(timer);};},[term,api]);
  useEffect(()=>{persist(readLocal());try{const saved=localStorage.getItem("seyir-theme");if(saved)setTheme(saved);setAutoplayNext(localStorage.getItem("seyir-autoplay")!=="false");setCompactMode(localStorage.getItem("seyir-compact")==="true");}catch{}load();},[load]);
- useEffect(()=>{document.documentElement.dataset.theme=theme;try{localStorage.setItem("seyir-theme",theme);}catch{}},[theme]);
+ useEffect(()=>{document.documentElement.dataset.theme=theme;try{localStorage.setItem("seyir-theme",theme);}catch{}if(Capacitor.isNativePlatform()){const light=theme==="amoled-light"||(theme==="dynamic"&&window.matchMedia("(prefers-color-scheme: light)").matches);NativeAudio.setSystemBars({light}).catch(()=>{});}},[theme]);
  useEffect(()=>{document.documentElement.dataset.compact=String(compactMode);},[compactMode]);
  useEffect(()=>{try{localStorage.setItem("seyir-autoplay",String(autoplayNext));localStorage.setItem("seyir-compact",String(compactMode));}catch{}},[autoplayNext,compactMode]);
  const search=(q=term)=>{const s=q.trim();if(!s)return;setTerm(s);setShowSuggestions(false);setSearched(s);setSection("Keşfet");load(s);};
