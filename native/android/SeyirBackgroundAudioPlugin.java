@@ -38,6 +38,36 @@ public class SeyirBackgroundAudioPlugin extends Plugin {
         call.resolve();
     }
 
+
+    @PluginMethod
+    public void playVideo(PluginCall call) {
+        String url = call.getString("url");
+        if (url == null || url.trim().isEmpty()) { call.reject("Video akışı adresi bulunamadı."); return; }
+        Intent service = new Intent(getContext(), SeyirMediaService.class);
+        service.setAction(SeyirMediaService.ACTION_PLAY);
+        String videoTitle = call.getString("title");
+        String artist = call.getString("artist");
+        String artwork = call.getString("artwork");
+        String mimeType = call.getString("mimeType");
+        service.putExtra("url", url);
+        service.putExtra("title", videoTitle == null ? "Seyir" : videoTitle);
+        service.putExtra("artist", artist == null ? "Seyir" : artist);
+        service.putExtra("artwork", artwork == null ? "" : artwork);
+        service.putExtra("mimeType", mimeType == null ? "" : mimeType);
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) getContext().startForegroundService(service);
+            else getContext().startService(service);
+            Intent activity = new Intent(getContext(), SeyirPlayerActivity.class);
+            activity.putExtra("title", videoTitle == null ? "Seyir" : videoTitle);
+            activity.putExtra("candidates", call.getString("candidates") == null ? "[]" : call.getString("candidates"));
+            activity.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            getContext().startActivity(activity);
+            call.resolve();
+        } catch (Exception error) {
+            call.reject("Yerel Media3 oynatıcı başlatılamadı: " + error.getMessage());
+        }
+    }
+
     @PluginMethod
     public void play(PluginCall call) {
         String url = call.getString("url");

@@ -18,7 +18,7 @@ if not package_name:
     raise SystemExit("MainActivity paket adı dosya yolundan da belirlenemedi.")
 target_dir = main_activity.parent
 
-for name in ("SeyirBackgroundAudioPlugin.java", "SeyirMediaService.java"):
+for name in ("SeyirBackgroundAudioPlugin.java", "SeyirMediaService.java", "SeyirPlayerActivity.java"):
     template = (root / "native" / "android" / name).read_text(encoding="utf-8")
     (target_dir / name).write_text(template.replace("__PACKAGE__", package_name), encoding="utf-8")
 
@@ -42,27 +42,27 @@ public class MainActivity extends BridgeActivity {{
 """, encoding="utf-8")
 
 gradle_text = gradle.read_text(encoding="utf-8")
-if "androidx.media3:media3-exoplayer" not in gradle_text:
-    gradle_text, count = re.subn(
-        r"(dependencies\s*\{)",
-        r'\1\n    implementation "androidx.media3:media3-exoplayer:1.6.1"\n    implementation "androidx.media3:media3-exoplayer-hls:1.6.1"\n    implementation "androidx.media3:media3-session:1.6.1"',
-        gradle_text,
-        count=1,
-    )
-    if count != 1:
-        raise SystemExit("Android Gradle dependencies bloğu bulunamadı.")
-    gradle.write_text(gradle_text, encoding="utf-8")
-
-if "androidx.media3:media3-exoplayer-hls" not in gradle_text:
-    gradle_text, count = re.subn(
-        r"(dependencies\s*\{)",
-        r'\1\n    implementation "androidx.media3:media3-exoplayer-hls:1.6.1"',
-        gradle_text,
-        count=1,
-    )
-    if count != 1:
-        raise SystemExit("Android Gradle dependencies bloğu bulunamadı (HLS).")
-    gradle.write_text(gradle_text, encoding="utf-8")
+media3_dependencies = {
+    "media3-exoplayer": "androidx.media3:media3-exoplayer:1.11.1",
+    "media3-exoplayer-hls": "androidx.media3:media3-exoplayer-hls:1.11.1",
+    "media3-exoplayer-dash": "androidx.media3:media3-exoplayer-dash:1.11.1",
+    "media3-ui": "androidx.media3:media3-ui:1.11.1",
+    "media3-session": "androidx.media3:media3-session:1.11.1",
+}
+for artifact, coordinate in media3_dependencies.items():
+    pattern = r'implementation\\s+["\\']androidx\\.media3:' + re.escape(artifact) + r':[^"\\']+["\\']'
+    if re.search(pattern, gradle_text):
+        gradle_text = re.sub(pattern, 'implementation "' + coordinate + '"', gradle_text)
+    else:
+        gradle_text, count = re.subn(
+            r"(dependencies\\s*\\{)",
+            r'\\1\\n    implementation "' + coordinate + r'"',
+            gradle_text,
+            count=1,
+        )
+        if count != 1:
+            raise SystemExit("Android Gradle dependencies bloğu bulunamadı: " + artifact)
+gradle.write_text(gradle_text, encoding="utf-8")
 
 manifest_text = manifest.read_text(encoding="utf-8")
 for permission in (
@@ -74,6 +74,15 @@ for permission in (
     if f'android:name="{permission}"' not in manifest_text:
         line = f'    <uses-permission android:name="{permission}" />\n'
         manifest_text = re.sub(r"(?=<application\b)", lambda match, value=line: value, manifest_text, count=1)
+
+if "SeyirPlayerActivity" not in manifest_text:
+    activity = """        <activity
+            android:name=".SeyirPlayerActivity"
+            android:exported="false"
+            android:configChanges="keyboard|keyboardHidden|orientation|screenSize|smallestScreenSize|screenLayout|uiMode"
+            android:theme="@android:style/Theme.Material.NoActionBar" />
+"""
+    manifest_text = re.sub(r"(<application\\b[^>]*>)", r"\\1\\n" + activity, manifest_text, count=1)
 
 if "SeyirMediaService" not in manifest_text:
     service = """        <service
@@ -88,4 +97,4 @@ if "SeyirMediaService" not in manifest_text:
     manifest_text = re.sub(r"(<application\b[^>]*>)", r"\1\n" + service, manifest_text, count=1)
 
 manifest.write_text(manifest_text, encoding="utf-8")
-print("Seyir Media3 servisi, koyu sistem durum çubuğu ve gezinme çubuğu hazır.")
+print("Seyir Media3 video/ses servisi ve yerel oynatıcı hazır.")
