@@ -43,10 +43,16 @@ public class SeyirBackgroundAudioPlugin extends Plugin {
                 flags |= View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
                 getActivity().getWindow().setStatusBarColor(Color.WHITE);
                 getActivity().getWindow().setNavigationBarColor(Color.WHITE);
+                if (Build.VERSION.SDK_INT >= 28) getActivity().getWindow().setNavigationBarDividerColor(Color.rgb(230, 232, 238));
             } else {
                 flags &= ~(View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
                 getActivity().getWindow().setStatusBarColor(Color.BLACK);
                 getActivity().getWindow().setNavigationBarColor(Color.BLACK);
+                if (Build.VERSION.SDK_INT >= 28) getActivity().getWindow().setNavigationBarDividerColor(Color.rgb(32, 32, 32));
+            }
+            if (Build.VERSION.SDK_INT >= 29) {
+                getActivity().getWindow().setNavigationBarContrastEnforced(false);
+                getActivity().getWindow().setStatusBarContrastEnforced(false);
             }
             getActivity().getWindow().getDecorView().setSystemUiVisibility(flags);
         });
