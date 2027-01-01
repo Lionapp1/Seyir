@@ -12,10 +12,10 @@ if main_activity is None or not manifest.exists() or not gradle.exists():
     raise SystemExit("Capacitor Android projesi bulunamadı.")
 
 source = main_activity.read_text(encoding="utf-8")
-match = re.search(r"^package\s+([\w.]+);", source, re.MULTILINE)
-if not match:
-    raise SystemExit("MainActivity paket adı okunamadı.")
-package_name = match.group(1)
+match = re.search(r"^\s*package\s+([\w.]+)\s*;", source, re.MULTILINE)
+package_name = match.group(1) if match else ".".join(main_activity.parent.relative_to(java_root).parts)
+if not package_name:
+    raise SystemExit("MainActivity paket adı dosya yolundan da belirlenemedi.")
 target_dir = main_activity.parent
 
 for name in ("SeyirBackgroundAudioPlugin.java", "SeyirMediaService.java"):
