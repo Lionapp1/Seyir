@@ -212,7 +212,11 @@ public class SeyirPlayerActivity extends Activity {
             LinearLayout queueCard = new LinearLayout(this);
             queuePanel = queueCard;
             queueCard.setOrientation(LinearLayout.VERTICAL);
-            queueCard.setPadding(dp(14), dp(9), dp(14), dp(8));
+            boolean tabletLayout = getResources().getConfiguration().smallestScreenWidthDp >= 600;
+            int thumbnailWidth = dp(tabletLayout ? 220 : 164);
+            int thumbnailHeight = dp(tabletLayout ? 124 : 88);
+            int cardWidth = dp(tabletLayout ? 238 : 184);
+            queueCard.setPadding(dp(tabletLayout ? 18 : 14), dp(10), dp(tabletLayout ? 18 : 14), dp(10));
             android.graphics.drawable.GradientDrawable queueBackground = new android.graphics.drawable.GradientDrawable();
             queueBackground.setColor(0xEE10141F);
             queueBackground.setCornerRadius(dp(16));
@@ -240,7 +244,7 @@ public class SeyirPlayerActivity extends Activity {
                 ImageView thumbnail = new ImageView(this);
                 thumbnail.setScaleType(ImageView.ScaleType.CENTER_CROP);
                 thumbnail.setBackgroundColor(0xFF263449);
-                item.addView(thumbnail, new LinearLayout.LayoutParams(dp(164), dp(88)));
+                item.addView(thumbnail, new LinearLayout.LayoutParams(thumbnailWidth, thumbnailHeight));
                 String artworkUrl = entry.optString("artwork", "");
                 if (!artworkUrl.isEmpty()) loadQueueArtwork(thumbnail, artworkUrl);
                 TextView itemTitle = new TextView(this);
@@ -249,14 +253,14 @@ public class SeyirPlayerActivity extends Activity {
                 itemTitle.setTextSize(11);
                 itemTitle.setMaxLines(2);
                 itemTitle.setEllipsize(android.text.TextUtils.TruncateAt.END);
-                item.addView(itemTitle, new LinearLayout.LayoutParams(dp(164), dp(36)));
+                item.addView(itemTitle, new LinearLayout.LayoutParams(thumbnailWidth, dp(36)));
                 TextView itemMeta = new TextView(this);
                 itemMeta.setText(itemIndex == 0 ? "Şimdi oynatılıyor" : "Sıradaki video");
                 itemMeta.setTextColor(0xFFABB5CA);
                 itemMeta.setTextSize(10);
                 item.addView(itemMeta);
                 queueCards.add(item); queueMeta.add(itemMeta);
-                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(184), -2);
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(cardWidth, -2);
                 lp.rightMargin = dp(8);
                 queueRow.addView(item, lp);
                 item.setOnClickListener(v -> {
@@ -364,6 +368,7 @@ public class SeyirPlayerActivity extends Activity {
             queueCards.get(i).setBackground(bg);
             queueMeta.get(i).setText(selected ? "● ŞİMDİ OYNUYOR" : "Sıradaki video");
             queueMeta.get(i).setTextColor(selected ? 0xFF68C5FF : 0xFFABB5CA);
+            queueCards.get(i).animate().scaleX(selected ? 1.025f : 1f).scaleY(selected ? 1.025f : 1f).alpha(selected ? 1f : 0.88f).setDuration(180).start();
         }
     }
 
