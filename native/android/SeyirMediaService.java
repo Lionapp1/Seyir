@@ -46,7 +46,7 @@ public class SeyirMediaService extends MediaSessionService {
             .setContentType(C.AUDIO_CONTENT_TYPE_MUSIC)
             .build();
         player.setAudioAttributes(audioAttributes, true);
-        player.setWakeMode(C.WAKE_MODE_NETWORK);
+        player.setWakeMode(C.WAKE_MODE_LOCAL);
         player.setHandleAudioBecomingNoisy(true);
         Intent launchIntent = new Intent();
         launchIntent.setClassName(getPackageName(), getPackageName() + ".MainActivity");
