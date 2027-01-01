@@ -2,6 +2,10 @@ package __PACKAGE__;
 
 import android.content.Intent;
 import android.net.Uri;
+import org.json.JSONArray;
+import org.json.JSONObject;
+import java.util.ArrayList;
+import java.util.List;
 import androidx.annotation.Nullable;
 import androidx.media3.common.C;
 import androidx.media3.common.AudioAttributes;
@@ -49,11 +53,43 @@ public class SeyirMediaService extends MediaSessionService {
                 if (artwork != null && !artwork.isEmpty()) {
                     metadata.setArtworkUri(Uri.parse(artwork));
                 }
-                MediaItem item = new MediaItem.Builder()
+                MediaItem currentItem = new MediaItem.Builder()
+                    .setMediaId(url)
                     .setUri(url)
                     .setMediaMetadata(metadata.build())
                     .build();
-                player.setMediaItem(item);
+                List<MediaItem> queueItems = new ArrayList<>();
+                int startIndex = 0;
+                String queueJson = intent.getStringExtra("queue");
+                try {
+                    JSONArray queue = new JSONArray(queueJson == null ? "[]" : queueJson);
+                    for (int i = 0; i < queue.length(); i++) {
+                        JSONObject entry = queue.optJSONObject(i);
+                        if (entry == null) continue;
+                        String itemUrl = entry.optString("url", "");
+                        if (itemUrl.isEmpty()) continue;
+                        MediaMetadata.Builder itemMetadata = new MediaMetadata.Builder()
+                            .setTitle(entry.optString("title", "Seyir"))
+                            .setArtist(entry.optString("artist", "Şimdi dinleniyor"));
+                        String itemArtwork = entry.optString("artwork", "");
+                        if (!itemArtwork.isEmpty()) itemMetadata.setArtworkUri(Uri.parse(itemArtwork));
+                        queueItems.add(new MediaItem.Builder()
+                            .setMediaId(itemUrl)
+                            .setUri(itemUrl)
+                            .setMediaMetadata(itemMetadata.build())
+                            .build());
+                    }
+                    startIndex = Math.max(0, intent.getIntExtra("index", 0));
+                } catch (Exception ignored) {
+                    queueItems.clear();
+                }
+                if (queueItems.isEmpty()) {
+                    queueItems.add(currentItem);
+                    startIndex = 0;
+                } else if (startIndex >= queueItems.size()) {
+                    startIndex = 0;
+                }
+                player.setMediaItems(queueItems, startIndex, 0L);
                 player.prepare();
                 player.play();
             } else if (ACTION_PAUSE.equals(action)) {
