@@ -14,6 +14,11 @@ import android.widget.PopupMenu;
 import android.graphics.Typeface;
 import android.util.TypedValue;
 import android.net.Uri;
+import android.os.Handler;
+import android.os.Looper;
+import android.webkit.WebView;
+import android.webkit.WebSettings;
+import android.webkit.WebViewClient;
 import org.json.JSONArray;
 import org.json.JSONObject;
 import androidx.annotation.Nullable;
@@ -33,11 +38,16 @@ public class SeyirPlayerActivity extends Activity {
     private JSONArray candidates = new JSONArray();
     private String title = "Seyir";
     private TextView status;
+    private WebView webFallback;
+    private String videoId = "";
+    private final Handler mainHandler = new Handler(Looper.getMainLooper());
+    private Runnable fallbackRunnable;
     private int dp(float v) { return (int)(v * getResources().getDisplayMetrics().density + 0.5f); }
 
     @Override protected void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         title = getIntent().getStringExtra("title") == null ? "Seyir" : getIntent().getStringExtra("title");
+        videoId = getIntent().getStringExtra("videoId") == null ? "" : getIntent().getStringExtra("videoId").replaceAll("[^A-Za-z0-9_-]", "");
         try { candidates = new JSONArray(getIntent().getStringExtra("candidates") == null ? "[]" : getIntent().getStringExtra("candidates")); } catch (Exception ignored) {}
         getWindow().setStatusBarColor(Color.BLACK);
         getWindow().setNavigationBarColor(Color.BLACK);
@@ -53,6 +63,15 @@ public class SeyirPlayerActivity extends Activity {
         playerView.setResizeMode(AspectRatioFrameLayout.RESIZE_MODE_FIT);
         playerView.setControllerAutoShow(true);
         root.addView(playerView, new FrameLayout.LayoutParams(-1, -1));
+        webFallback = new WebView(this);
+        webFallback.setBackgroundColor(Color.BLACK);
+        WebSettings webSettings = webFallback.getSettings();
+        webSettings.setJavaScriptEnabled(true);
+        webSettings.setDomStorageEnabled(true);
+        webSettings.setMediaPlaybackRequiresUserGesture(false);
+        webFallback.setWebViewClient(new WebViewClient());
+        webFallback.setVisibility(View.GONE);
+        root.addView(webFallback, new FrameLayout.LayoutParams(-1, -1));
 
         LinearLayout top = new LinearLayout(this);
         top.setGravity(Gravity.CENTER_VERTICAL);
@@ -103,7 +122,12 @@ public class SeyirPlayerActivity extends Activity {
                     }
                     @Override public void onPlaybackStateChanged(int state) {
                         if (state == Player.STATE_BUFFERING) { status.setVisibility(View.VISIBLE); status.setText("Video yükleniyor…"); }
-                        else if (state == Player.STATE_READY || state == Player.STATE_ENDED) status.setVisibility(View.GONE);
+                        else if (state == Player.STATE_READY || state == Player.STATE_ENDED) {
+                            mainHandler.removeCallbacksAndMessages(null);
+                            if (webFallback != null) webFallback.setVisibility(View.GONE);
+                            playerView.setVisibility(View.VISIBLE);
+                            status.setVisibility(View.GONE);
+                        }
                     }
                 });
                 // The service can fail before this Activity finishes binding. Read its current
@@ -150,6 +174,20 @@ public class SeyirPlayerActivity extends Activity {
         }
         status.setVisibility(View.VISIBLE);
         status.setText(detail);
+        if (fallbackRunnable != null) mainHandler.removeCallbacks(fallbackRunnable);
+        fallbackRunnable = () -> {
+            // Wait until the service has tried every progressive/HLS candidate.
+            if (controller != null && controller.getPlayerError() != null && webFallback != null && !videoId.isEmpty()) {
+                playerView.setVisibility(View.GONE);
+                webFallback.setVisibility(View.VISIBLE);
+                status.setVisibility(View.VISIBLE);
+                status.setText("Alternatif gömülü oynatıcı başlatılıyor…");
+                String html = "<!doctype html><html><head><meta name='viewport' content='width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no'><style>html,body,#player{margin:0;width:100%;height:100%;background:#000;overflow:hidden}iframe{border:0;width:100%;height:100%}</style></head><body><div id='player'></div><script src='https://www.youtube.com/iframe_api'></script><script>function onYouTubeIframeAPIReady(){new YT.Player('player',{videoId:'" + videoId + "',playerVars:{autoplay:1,playsinline:1,rel:0,modestbranding:1}})}</script></body></html>";
+                webFallback.loadDataWithBaseURL("https://www.youtube-nocookie.com/", html, "text/html", "UTF-8", null);
+                status.postDelayed(() -> { if (webFallback != null && webFallback.getVisibility() == View.VISIBLE) status.setVisibility(View.GONE); }, 2500);
+            }
+        };
+        mainHandler.postDelayed(fallbackRunnable, 2500);
     }
 
     private void showQualityMenu(View anchor) {
@@ -188,6 +226,8 @@ public class SeyirPlayerActivity extends Activity {
     }
 
     @Override protected void onDestroy() {
+        mainHandler.removeCallbacksAndMessages(null);
+        if (webFallback != null) { webFallback.stopLoading(); webFallback.destroy(); webFallback = null; }
         if (playerView != null) playerView.setPlayer(null);
         if (controllerFuture != null) MediaController.releaseFuture(controllerFuture);
         controller = null;
