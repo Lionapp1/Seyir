@@ -305,6 +305,7 @@ public class SeyirPlayerActivity extends Activity {
                         if (mediaItem != null && mediaItem.mediaMetadata.title != null) heading.setText(mediaItem.mediaMetadata.title);
                     }
                     @Override public void onPlaybackStateChanged(int state) {
+                        updatePipParams();
                         if (state == Player.STATE_BUFFERING) {
                             playerView.setVisibility(View.VISIBLE);
                             status.setVisibility(View.VISIBLE);
@@ -318,6 +319,7 @@ public class SeyirPlayerActivity extends Activity {
                     }
                 });
                 updateQueueHighlight(controller.getCurrentMediaItemIndex());
+                updatePipParams();
                 // The service can fail before this Activity finishes binding. Read its current
                 // state after attaching the listener so an early error is never silently lost.
                 androidx.media3.common.PlaybackException existingError = controller.getPlayerError();
@@ -505,7 +507,13 @@ public class SeyirPlayerActivity extends Activity {
 
     @Override public void onUserLeaveHint() {
         super.onUserLeaveHint();
-        if (hasActiveVideo() && Build.VERSION.SDK_INT >= 26 && !isInPictureInPictureMode()) minimizePlayer();
+        if (!hasActiveVideo() || Build.VERSION.SDK_INT < 26 || isInPictureInPictureMode()) return;
+        if (Build.VERSION.SDK_INT >= 31) {
+            // Android 12+ performs the Home/gesture transition itself using auto-enter PiP.
+            updatePipParams();
+        } else {
+            minimizePlayer();
+        }
     }
 
     @Override public void onBackPressed() {
