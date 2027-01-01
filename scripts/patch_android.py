@@ -50,13 +50,13 @@ media3_dependencies = {
     "media3-session": "androidx.media3:media3-session:1.11.1",
 }
 for artifact, coordinate in media3_dependencies.items():
-    pattern = r'implementation\\s+["\\']androidx\\.media3:' + re.escape(artifact) + r':[^"\\']+["\\']'
+    pattern = r'implementation\s+["\']androidx\.media3:' + re.escape(artifact) + r':[^"\']+["\']'
     if re.search(pattern, gradle_text):
         gradle_text = re.sub(pattern, 'implementation "' + coordinate + '"', gradle_text)
     else:
         gradle_text, count = re.subn(
-            r"(dependencies\\s*\\{)",
-            r'\\1\\n    implementation "' + coordinate + r'"',
+            r"(dependencies\s*\{)",
+            r'\1\n    implementation "' + coordinate + r'"',
             gradle_text,
             count=1,
         )
@@ -82,7 +82,7 @@ if "SeyirPlayerActivity" not in manifest_text:
             android:configChanges="keyboard|keyboardHidden|orientation|screenSize|smallestScreenSize|screenLayout|uiMode"
             android:theme="@android:style/Theme.Material.NoActionBar" />
 """
-    manifest_text = re.sub(r"(<application\\b[^>]*>)", r"\\1\\n" + activity, manifest_text, count=1)
+    manifest_text = re.sub(r"(<application\b[^>]*>)", r"\1\n" + activity, manifest_text, count=1)
 
 if "SeyirMediaService" not in manifest_text:
     service = """        <service
