@@ -1,4 +1,5 @@
 from pathlib import Path
+import os
 import re
 
 root = Path.cwd()
@@ -42,6 +43,18 @@ public class MainActivity extends BridgeActivity {{
 """, encoding="utf-8")
 
 gradle_text = gradle.read_text(encoding="utf-8")
+version_code = os.environ.get("SEYIR_VERSION_CODE", "").strip()
+version_name = os.environ.get("SEYIR_VERSION_NAME", "").strip()
+if version_code:
+    if not version_code.isdigit():
+        raise SystemExit("SEYIR_VERSION_CODE sayısal olmalıdır.")
+    gradle_text, count = re.subn(r"versionCode\s+\d+", "versionCode " + version_code, gradle_text, count=1)
+    if count != 1:
+        raise SystemExit("Android versionCode alanı bulunamadı.")
+if version_name:
+    gradle_text, count = re.subn(r'versionName\s+["\'][^"\']+["\']', 'versionName "' + version_name + '"', gradle_text, count=1)
+    if count != 1:
+        raise SystemExit("Android versionName alanı bulunamadı.")
 media3_dependencies = {
     "media3-exoplayer": "androidx.media3:media3-exoplayer:1.6.1",
     "media3-exoplayer-hls": "androidx.media3:media3-exoplayer-hls:1.6.1",
