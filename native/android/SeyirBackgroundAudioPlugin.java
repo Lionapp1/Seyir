@@ -128,7 +128,7 @@ public class SeyirBackgroundAudioPlugin extends Plugin {
                         Uri.parse("package:" + getContext().getPackageName()));
                 settings.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
                 getContext().startActivity(settings);
-                call.resolve();
+                call.reject("Android ayarlarında Seyir için 'Bu kaynaktan uygulama yüklemeye izin ver' seçeneğini açıp güncellemeyi yeniden başlat.");
                 return;
             }
             DownloadManager manager = (DownloadManager) getContext().getSystemService(Context.DOWNLOAD_SERVICE);
@@ -166,7 +166,7 @@ public class SeyirBackgroundAudioPlugin extends Plugin {
             };
             ContextCompat.registerReceiver(getContext(), receiver,
                     new IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE),
-                    ContextCompat.RECEIVER_NOT_EXPORTED);
+                    ContextCompat.RECEIVER_EXPORTED);
             call.resolve();
         } catch (Exception error) {
             call.reject("Güncelleme indirilemedi: " + error.getMessage());
