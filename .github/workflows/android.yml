@@ -39,7 +39,7 @@ jobs:
             keytool -genkeypair -v -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey -keypass android -dname "CN=Seyir Debug, OU=Android, O=Seyir, L=Ankara, ST=Ankara, C=TR" -keyalg RSA -keysize 2048 -validity 10000
           fi
       - name: Bağımlılıkları yükle
-        run: npm ci
+        run: npm install
       - name: Web uygulamasını derle
         env:
           NEXT_PUBLIC_APP_VERSION: 0.1.${{ github.run_number }}
