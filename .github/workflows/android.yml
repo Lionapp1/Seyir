@@ -32,6 +32,7 @@ jobs:
         run: |
           npx cap add android
           npx cap sync android
+          bash scripts/patch-android.sh
       - name: Debug APK oluştur
         run: |
           cd android
