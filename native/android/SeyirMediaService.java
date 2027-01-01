@@ -29,6 +29,8 @@ public class SeyirMediaService extends MediaSessionService {
 
     private ExoPlayer player;
     private MediaSession mediaSession;
+    private JSONArray fallbackCandidates = new JSONArray();
+    private int fallbackCandidateIndex = 0;
 
     interface PlaybackCallback {
         void onReady();
@@ -72,8 +74,24 @@ public class SeyirMediaService extends MediaSessionService {
         player.addListener(new androidx.media3.common.Player.Listener() {
             @Override
             public void onPlayerError(androidx.media3.common.PlaybackException error) {
-                Log.e("SeyirMediaService", "Background audio playback failed: " + error.getErrorCodeName(), error);
-                notifyPlaybackError("Ses akışı açılamadı: " + error.getErrorCodeName());
+                Log.e("SeyirMediaService", "Media3 playback failed: " + error.getErrorCodeName(), error);
+                if (fallbackCandidateIndex < fallbackCandidates.length()) {
+                    JSONObject candidate = fallbackCandidates.optJSONObject(fallbackCandidateIndex++);
+                    if (candidate != null) {
+                        String nextUrl = candidate.optString("url", "");
+                        String nextMime = candidate.optString("mimeType", "");
+                        if (!nextUrl.isEmpty()) {
+                            MediaItem next = new MediaItem.Builder().setUri(Uri.parse(nextUrl))
+                                .setMimeType(nextMime.isEmpty() ? null : nextMime)
+                                .setMediaMetadata(player.getMediaMetadata()).build();
+                            player.setMediaItem(next);
+                            player.prepare();
+                            player.play();
+                            return;
+                        }
+                    }
+                }
+                notifyPlaybackError("Medya akışı açılamadı: " + error.getErrorCodeName());
             }
             @Override
             public void onPlaybackStateChanged(int playbackState) {
@@ -96,6 +114,8 @@ public class SeyirMediaService extends MediaSessionService {
         if (intent != null) {
             String action = intent.getAction();
             if (ACTION_PLAY.equals(action)) {
+                try { fallbackCandidates = new JSONArray(intent.getStringExtra("candidates") == null ? "[]" : intent.getStringExtra("candidates")); } catch (Exception ignored) { fallbackCandidates = new JSONArray(); }
+                fallbackCandidateIndex = 1;
                 String url = intent.getStringExtra("url");
                 String title = intent.getStringExtra("title");
                 String artist = intent.getStringExtra("artist");

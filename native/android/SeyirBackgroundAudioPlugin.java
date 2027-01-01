@@ -54,6 +54,7 @@ public class SeyirBackgroundAudioPlugin extends Plugin {
         service.putExtra("artist", artist == null ? "Seyir" : artist);
         service.putExtra("artwork", artwork == null ? "" : artwork);
         service.putExtra("mimeType", mimeType == null ? "" : mimeType);
+        service.putExtra("candidates", call.getString("candidates") == null ? "[]" : call.getString("candidates"));
         try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) getContext().startForegroundService(service);
             else getContext().startService(service);
