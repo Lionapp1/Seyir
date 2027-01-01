@@ -43,11 +43,11 @@ public class MainActivity extends BridgeActivity {{
 
 gradle_text = gradle.read_text(encoding="utf-8")
 media3_dependencies = {
-    "media3-exoplayer": "androidx.media3:media3-exoplayer:1.11.1",
-    "media3-exoplayer-hls": "androidx.media3:media3-exoplayer-hls:1.11.1",
-    "media3-exoplayer-dash": "androidx.media3:media3-exoplayer-dash:1.11.1",
-    "media3-ui": "androidx.media3:media3-ui:1.11.1",
-    "media3-session": "androidx.media3:media3-session:1.11.1",
+    "media3-exoplayer": "androidx.media3:media3-exoplayer:1.6.1",
+    "media3-exoplayer-hls": "androidx.media3:media3-exoplayer-hls:1.6.1",
+    "media3-exoplayer-dash": "androidx.media3:media3-exoplayer-dash:1.6.1",
+    "media3-ui": "androidx.media3:media3-ui:1.6.1",
+    "media3-session": "androidx.media3:media3-session:1.6.1",
 }
 for artifact, coordinate in media3_dependencies.items():
     pattern = r'implementation\s+["\']androidx\.media3:' + re.escape(artifact) + r':[^"\']+["\']'
