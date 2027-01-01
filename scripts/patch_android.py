@@ -45,7 +45,7 @@ gradle_text = gradle.read_text(encoding="utf-8")
 if "androidx.media3:media3-exoplayer" not in gradle_text:
     gradle_text, count = re.subn(
         r"(dependencies\s*\{)",
-        r'\1\n    implementation "androidx.media3:media3-exoplayer:1.6.1"\n    implementation "androidx.media3:media3-session:1.6.1"',
+        r'\1\n    implementation "androidx.media3:media3-exoplayer:1.6.1"\n    implementation "androidx.media3:media3-exoplayer-hls:1.6.1"\n    implementation "androidx.media3:media3-session:1.6.1"',
         gradle_text,
         count=1,
     )
