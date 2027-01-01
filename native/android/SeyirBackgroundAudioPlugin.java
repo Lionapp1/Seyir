@@ -22,6 +22,8 @@ public class SeyirBackgroundAudioPlugin extends Plugin {
         intent.putExtra("title", call.getString("title") == null ? "Seyir" : call.getString("title"));
         intent.putExtra("artist", call.getString("artist") == null ? "Şimdi dinleniyor" : call.getString("artist"));
         intent.putExtra("artwork", call.getString("artwork") == null ? "" : call.getString("artwork"));
+        intent.putExtra("queue", call.getString("queue", "[]"));
+        intent.putExtra("index", call.getInt("index", 0));
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             getContext().startForegroundService(intent);
         } else {
