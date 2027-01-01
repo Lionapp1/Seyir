@@ -128,6 +128,7 @@ if "SeyirPlayerActivity" not in manifest_text:
     activity = """        <activity
             android:name=".SeyirPlayerActivity"
             android:exported="false"
+            android:resizeableActivity="true"
             android:configChanges="keyboard|keyboardHidden|orientation|screenSize|smallestScreenSize|screenLayout|uiMode"
             android:supportsPictureInPicture="true"
             android:theme="@android:style/Theme.Material.NoActionBar" />
