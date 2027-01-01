@@ -79,10 +79,10 @@ public class SeyirMediaService extends MediaSessionService {
                     JSONObject candidate = fallbackCandidates.optJSONObject(fallbackCandidateIndex++);
                     if (candidate != null) {
                         String nextUrl = candidate.optString("url", "");
-                        String nextMime = candidate.optString("mimeType", "");
+                        String nextMime = normalizedMime(candidate.optString("mimeType", ""), nextUrl);
                         if (!nextUrl.isEmpty()) {
                             MediaItem next = new MediaItem.Builder().setUri(Uri.parse(nextUrl))
-                                .setMimeType(nextMime.isEmpty() ? null : nextMime)
+                                .setMimeType(nextMime)
                                 .setMediaMetadata(player.getMediaMetadata()).build();
                             player.setMediaItem(next);
                             player.prepare();
@@ -130,7 +130,7 @@ public class SeyirMediaService extends MediaSessionService {
                 MediaItem currentItem = new MediaItem.Builder()
                     .setMediaId(url)
                     .setUri(url)
-                    .setMimeType(mimeType == null || mimeType.isEmpty() ? null : mimeType)
+                    .setMimeType(normalizedMime(mimeType, url))
                     .setMediaMetadata(metadata.build())
                     .build();
                 List<MediaItem> queueItems = new ArrayList<>();
@@ -152,7 +152,7 @@ public class SeyirMediaService extends MediaSessionService {
                         queueItems.add(new MediaItem.Builder()
                             .setMediaId(itemUrl)
                             .setUri(itemUrl)
-                            .setMimeType(itemMimeType.isEmpty() ? null : itemMimeType)
+                            .setMimeType(normalizedMime(itemMimeType, itemUrl))
                             .setMediaMetadata(itemMetadata.build())
                             .build());
                     }
