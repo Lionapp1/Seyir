@@ -41,6 +41,8 @@ jobs:
       - name: Bağımlılıkları yükle
         run: npm ci
       - name: Web uygulamasını derle
+        env:
+          NEXT_PUBLIC_APP_VERSION: 0.1.${{ github.run_number }}
         run: npm run build
       - name: Android projesini hazırla
         env:
