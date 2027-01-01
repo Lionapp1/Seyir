@@ -6,7 +6,6 @@ import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
-import org.json.JSONArray;
 
 @CapacitorPlugin(name = "SeyirBackgroundAudio")
 public class SeyirBackgroundAudioPlugin extends Plugin {
@@ -20,9 +19,9 @@ public class SeyirBackgroundAudioPlugin extends Plugin {
         Intent intent = new Intent(getContext(), SeyirMediaService.class);
         intent.setAction(SeyirMediaService.ACTION_PLAY);
         intent.putExtra("url", url);
-        intent.putExtra("title", call.getString("title", "Seyir"));
-        intent.putExtra("artist", call.getString("artist", "Şimdi dinleniyor"));
-        intent.putExtra("artwork", call.getString("artwork", ""));
+        intent.putExtra("title", call.getString("title") == null ? "Seyir" : call.getString("title"));
+        intent.putExtra("artist", call.getString("artist") == null ? "Şimdi dinleniyor" : call.getString("artist"));
+        intent.putExtra("artwork", call.getString("artwork") == null ? "" : call.getString("artwork"));
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             getContext().startForegroundService(intent);
         } else {
@@ -53,7 +52,8 @@ public class SeyirBackgroundAudioPlugin extends Plugin {
     public void seek(PluginCall call) {
         Intent intent = new Intent(getContext(), SeyirMediaService.class);
         intent.setAction(SeyirMediaService.ACTION_SEEK);
-        intent.putExtra("position", call.getLong("position", 0L));
+        Long position = call.getLong("position");
+        intent.putExtra("position", position == null ? 0L : position);
         getContext().startService(intent);
         call.resolve();
     }
