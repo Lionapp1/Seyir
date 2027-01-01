@@ -259,7 +259,6 @@ public class SeyirPlayerActivity extends Activity {
                         }
                         else if (state == Player.STATE_READY || state == Player.STATE_ENDED) {
                             mainHandler.removeCallbacksAndMessages(null);
-                            if (webFallback != null) webFallback.setVisibility(View.GONE);
                             playerView.setVisibility(View.VISIBLE);
                             status.setVisibility(View.GONE);
                         }
