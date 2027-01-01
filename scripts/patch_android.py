@@ -12,7 +12,7 @@ if main_activity is None or not manifest.exists() or not gradle.exists():
     raise SystemExit("Capacitor Android projesi bulunamadı.")
 
 source = main_activity.read_text(encoding="utf-8")
-match = re.search(r"^package\\s+([\\w.]+);", source, re.MULTILINE)
+match = re.search(r"^package\s+([\w.]+);", source, re.MULTILINE)
 if not match:
     raise SystemExit("MainActivity paket adı okunamadı.")
 package_name = match.group(1)
@@ -39,8 +39,8 @@ public class MainActivity extends BridgeActivity {{
 gradle_text = gradle.read_text(encoding="utf-8")
 if "androidx.media3:media3-exoplayer" not in gradle_text:
     gradle_text, count = re.subn(
-        r"(dependencies\\s*\\{)",
-        r'\\1\\n    implementation "androidx.media3:media3-exoplayer:1.6.1"\\n    implementation "androidx.media3:media3-session:1.6.1"',
+        r"(dependencies\s*\{)",
+        r'\1\n    implementation "androidx.media3:media3-exoplayer:1.6.1"\n    implementation "androidx.media3:media3-session:1.6.1"',
         gradle_text,
         count=1,
     )
@@ -55,7 +55,7 @@ if "android.permission.FOREGROUND_SERVICE" not in manifest_text:
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 """
-    manifest_text = re.sub(r"(?=<application\\b)", permissions, manifest_text, count=1)
+    manifest_text = re.sub(r"(?=<application\b)", permissions, manifest_text, count=1)
 
 if "SeyirMediaService" not in manifest_text:
     service = """        <service
@@ -67,7 +67,7 @@ if "SeyirMediaService" not in manifest_text:
             </intent-filter>
         </service>
 """
-    manifest_text = re.sub(r"(<application\\b[^>]*>)", r"\\1\\n" + service, manifest_text, count=1)
+    manifest_text = re.sub(r"(<application\b[^>]*>)", r"\1\n" + service, manifest_text, count=1)
 
 manifest.write_text(manifest_text, encoding="utf-8")
 print("Seyir Media3 arka plan servisi ve Capacitor köprüsü hazır.")
