@@ -80,7 +80,7 @@ for artifact, coordinate in media3_dependencies.items():
 # Always sign debug APKs with the single keystore restored from the Actions cache.
 # Capacitor's generated project may otherwise use a project-local debug.keystore,
 # which changes between clean CI runners and makes Android reject in-place updates.
-android_open = re.search(r"android\\s*\\{", gradle_text)
+android_open = re.search(r"android\s*\{", gradle_text)
 if not android_open:
     raise SystemExit("Android Gradle android bloğu bulunamadı.")
 debug_signing = """
@@ -94,11 +94,11 @@ debug_signing = """
     }
 """
 gradle_text = gradle_text[:android_open.end()] + debug_signing + gradle_text[android_open.end():]
-build_types = re.search(r"buildTypes\\s*\\{", gradle_text)
+build_types = re.search(r"buildTypes\s*\{", gradle_text)
 if not build_types:
     gradle_text, count = re.subn(
-        r"(android\\s*\\{)",
-        r'\\1\\n    buildTypes { debug { signingConfig signingConfigs.seyirStableDebug } }',
+        r"(android\s*\{)",
+        r'\1\n    buildTypes { debug { signingConfig signingConfigs.seyirStableDebug } }',
         gradle_text,
         count=1,
     )
