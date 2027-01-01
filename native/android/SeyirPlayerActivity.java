@@ -57,6 +57,7 @@ public class SeyirPlayerActivity extends Activity {
     private LinearLayout queuePanel;
     private int dp(float v) { return (int)(v * getResources().getDisplayMetrics().density + 0.5f); }
     private String playerMode = "seyir";
+    private String modeBeforePip = "seyir";
     private SharedPreferences playerPrefs;
     private GestureDetector gestureDetector;
     private boolean subtitlesEnabled = true;
@@ -72,10 +73,8 @@ public class SeyirPlayerActivity extends Activity {
         if (topBar != null) topBar.setVisibility(minimal || cinema ? View.GONE : View.VISIBLE);
         if (queuePanel != null) queuePanel.setVisibility("seyir".equals(playerMode) ? View.VISIBLE : View.GONE);
         if (status != null && cinema) status.setBackgroundColor(0x99000000);
-        if ("mini".equals(playerMode) && Build.VERSION.SDK_INT >= 26) {
-            try { enterPictureInPictureMode(new PictureInPictureParams.Builder().setAspectRatio(new Rational(16, 9)).build()); }
-            catch (Exception ignored) {}
-        }
+        updatePipParams();
+        if ("mini".equals(playerMode)) minimizePlayer();
     }
     private void showPlayerModeMenu(View anchor) {
         PopupMenu menu = new PopupMenu(this, anchor);
@@ -86,6 +85,8 @@ public class SeyirPlayerActivity extends Activity {
         menu.show();
     }
     private void setPlayerMode(String mode) {
+        if ("mini".equals(mode) && !"mini".equals(playerMode)) modeBeforePip = playerMode;
+        if (!"mini".equals(mode)) modeBeforePip = mode;
         playerMode = mode;
         if (playerPrefs != null) playerPrefs.edit().putString("mode", mode).apply();
         applyPlayerMode();
@@ -149,7 +150,7 @@ public class SeyirPlayerActivity extends Activity {
         close.setBackgroundColor(Color.TRANSPARENT);
         close.setColorFilter(Color.WHITE);
         top.addView(close, new LinearLayout.LayoutParams(dp(44), dp(44)));
-        close.setOnClickListener(v -> finish());
+        close.setOnClickListener(v -> { if (hasActiveVideo()) minimizePlayer(); else finish(); });
         TextView heading = new TextView(this);
         heading.setText(title);
         heading.setTextColor(Color.WHITE);
@@ -187,6 +188,13 @@ public class SeyirPlayerActivity extends Activity {
         tracksButton.setOnClickListener(v -> showAudioSubtitlePanel(v));
         root.addView(top, new FrameLayout.LayoutParams(-1, dp(60), Gravity.TOP));
         gestureDetector = new GestureDetector(this, new GestureDetector.SimpleOnGestureListener() {
+            @Override public boolean onFling(MotionEvent start, MotionEvent end, float velocityX, float velocityY) {
+                if (start != null && end != null && end.getY() - start.getY() > dp(90) && velocityY > dp(450) && hasActiveVideo()) {
+                    minimizePlayer();
+                    return true;
+                }
+                return false;
+            }
             @Override public boolean onDoubleTap(MotionEvent event) {
                 if (controller == null || playerView == null) return false;
                 long delta = event.getX() < playerView.getWidth() / 2f ? -10000L : 10000L;
@@ -201,6 +209,7 @@ public class SeyirPlayerActivity extends Activity {
             }
         });
         root.setOnTouchListener((view, event) -> { gestureDetector.onTouchEvent(event); return false; });
+        playerView.setOnTouchListener((view, event) -> { gestureDetector.onTouchEvent(event); return false; });
 
         status = new TextView(this);
         status.setText("Video hazırlanıyor…");
@@ -457,11 +466,72 @@ public class SeyirPlayerActivity extends Activity {
     }
 
 
+    private boolean hasActiveVideo() {
+        return controller != null && controller.getCurrentMediaItem() != null
+            && controller.getPlaybackState() != Player.STATE_IDLE
+            && controller.getPlaybackState() != Player.STATE_ENDED;
+    }
+
+    private PictureInPictureParams buildPipParams(boolean autoEnter) {
+        PictureInPictureParams.Builder builder = new PictureInPictureParams.Builder()
+            .setAspectRatio(new Rational(16, 9));
+        if (Build.VERSION.SDK_INT >= 31) {
+            builder.setAutoEnterEnabled(autoEnter).setSeamlessResizeEnabled(true);
+        }
+        if (Build.VERSION.SDK_INT >= 26 && playerView != null) {
+            android.graphics.Rect bounds = new android.graphics.Rect();
+            if (playerView.getGlobalVisibleRect(bounds) && !bounds.isEmpty()) builder.setSourceRectHint(bounds);
+        }
+        return builder.build();
+    }
+
+    private void updatePipParams() {
+        if (Build.VERSION.SDK_INT < 26 || playerView == null) return;
+        try { updatePictureInPictureParams(buildPipParams(hasActiveVideo())); }
+        catch (Exception ignored) {}
+    }
+
+    private void minimizePlayer() {
+        if (!hasActiveVideo()) { finish(); return; }
+        if (Build.VERSION.SDK_INT >= 26) {
+            try {
+                updatePipParams();
+                if (enterPictureInPictureMode(buildPipParams(false))) return;
+            } catch (Exception ignored) {}
+        }
+        // Android versions without PiP keep playback in the Media3 service.
+        moveTaskToBack(true);
+    }
+
+    @Override public void onUserLeaveHint() {
+        super.onUserLeaveHint();
+        if (hasActiveVideo() && Build.VERSION.SDK_INT >= 26 && !isInPictureInPictureMode()) minimizePlayer();
+    }
+
+    @Override public void onBackPressed() {
+        if (!isInPictureInPictureMode() && hasActiveVideo()) {
+            minimizePlayer();
+            return;
+        }
+        super.onBackPressed();
+    }
+
     @Override public void onPictureInPictureModeChanged(boolean isInPictureInPictureMode, android.content.res.Configuration newConfig) {
         super.onPictureInPictureModeChanged(isInPictureInPictureMode, newConfig);
         if (playerView != null) {
             playerView.setUseController(!isInPictureInPictureMode);
-            if (!isInPictureInPictureMode) applyPlayerMode();
+            if (isInPictureInPictureMode) {
+                if (topBar != null) topBar.setVisibility(View.GONE);
+                if (queuePanel != null) queuePanel.setVisibility(View.GONE);
+                if (status != null) status.setVisibility(View.GONE);
+            } else {
+                if ("mini".equals(playerMode)) {
+                    playerMode = modeBeforePip == null ? "seyir" : modeBeforePip;
+                    if (playerPrefs != null) playerPrefs.edit().putString("mode", playerMode).apply();
+                }
+                applyPlayerMode();
+            }
+            updatePipParams();
         }
     }
 
