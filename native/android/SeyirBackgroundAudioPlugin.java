@@ -53,12 +53,16 @@ public class SeyirBackgroundAudioPlugin extends Plugin {
         intent.putExtra("queue", call.getString("queue"));
         Integer queueIndex = call.getInt("index");
         intent.putExtra("index", queueIndex == null ? 0 : queueIndex);
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            getContext().startForegroundService(intent);
-        } else {
-            getContext().startService(intent);
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                getContext().startForegroundService(intent);
+            } else {
+                getContext().startService(intent);
+            }
+            call.resolve();
+        } catch (Exception error) {
+            call.reject("Arka plan medya servisi başlatılamadı: " + error.getMessage());
         }
-        call.resolve();
     }
 
     @PluginMethod
