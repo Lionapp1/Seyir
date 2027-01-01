@@ -12,7 +12,6 @@ import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
 import com.getcapacitor.annotation.Permission;
 import com.getcapacitor.annotation.PermissionCallback;
-import com.getcapacitor.PermissionState;
 
 @CapacitorPlugin(name = "SeyirBackgroundAudio", permissions = {@Permission(alias = "notifications", strings = {Manifest.permission.POST_NOTIFICATIONS})})
 public class SeyirBackgroundAudioPlugin extends Plugin {
