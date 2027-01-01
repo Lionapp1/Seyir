@@ -30,6 +30,25 @@ public class SeyirMediaService extends MediaSessionService {
     private ExoPlayer player;
     private MediaSession mediaSession;
 
+    interface PlaybackCallback {
+        void onReady();
+        void onError(String message);
+    }
+    private static volatile PlaybackCallback playbackCallback;
+    static void setPlaybackCallback(PlaybackCallback callback) {
+        playbackCallback = callback;
+    }
+    private static void notifyPlaybackReady() {
+        PlaybackCallback callback = playbackCallback;
+        playbackCallback = null;
+        if (callback != null) callback.onReady();
+    }
+    private static void notifyPlaybackError(String message) {
+        PlaybackCallback callback = playbackCallback;
+        playbackCallback = null;
+        if (callback != null) callback.onError(message);
+    }
+
     @Override
     public void onCreate() {
         super.onCreate();
@@ -54,6 +73,13 @@ public class SeyirMediaService extends MediaSessionService {
             @Override
             public void onPlayerError(androidx.media3.common.PlaybackException error) {
                 Log.e("SeyirMediaService", "Background audio playback failed: " + error.getErrorCodeName(), error);
+                notifyPlaybackError("Ses akışı açılamadı: " + error.getErrorCodeName());
+            }
+            @Override
+            public void onPlaybackStateChanged(int playbackState) {
+                if (playbackState == androidx.media3.common.Player.STATE_READY && player.getPlayWhenReady()) {
+                    notifyPlaybackReady();
+                }
             }
         });
         Intent launchIntent = new Intent();
