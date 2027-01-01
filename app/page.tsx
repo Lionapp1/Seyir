@@ -2,7 +2,7 @@
 import {useCallback,useEffect,useMemo,useRef,useState} from "react";
 import {Home,Compass,Clapperboard,History,ListVideo,Clock3,ThumbsUp,Search,Bell,RefreshCw,X,Music2,Gamepad2,Trophy,Radio,Film,MonitorPlay,Plus,Play,Heart,Bookmark,Settings,ChevronDown,ExternalLink,SkipBack,SkipForward,Monitor,Sun,Moon,Palette,Volume2,Headphones,Maximize2,Pause} from "lucide-react";
 import {Capacitor,registerPlugin} from "@capacitor/core";
-type NativeBackgroundAudio={openUrl(options:{url:string}):Promise<void>;installUpdate(options:{url:string}):Promise<void>;playVideo(options:{url:string;videoId?:string;title:string;artist:string;artwork:string;mimeType?:string;candidates?:string}):Promise<void>;play(options:{url:string;title:string;artist:string;artwork:string;mimeType?:string;queue?:string;index?:number}):Promise<void>;pause():Promise<void>;resume():Promise<void>;stop():Promise<void>;seek(options:{position:number}):Promise<void>;setSystemBars(options:{light:boolean}):Promise<void>;requestNotifications():Promise<void>};
+type NativeBackgroundAudio={openUrl(options:{url:string}):Promise<void>;installUpdate(options:{url:string}):Promise<void>;playVideo(options:{url:string;videoId?:string;title:string;artist:string;artwork:string;mimeType?:string;candidates?:string;queue?:string;index?:number}):Promise<void>;play(options:{url:string;title:string;artist:string;artwork:string;mimeType?:string;queue?:string;index?:number}):Promise<void>;pause():Promise<void>;resume():Promise<void>;stop():Promise<void>;seek(options:{position:number}):Promise<void>;setSystemBars(options:{light:boolean}):Promise<void>;requestNotifications():Promise<void>};
 const NativeAudio=registerPlugin<NativeBackgroundAudio>("SeyirBackgroundAudio");
 
 type Video={title:string;url?:string;videoId?:string;thumbnail?:string;duration?:number;uploader?:string;uploaderAvatar?:string;uploadedDate?:string;views?:number;uploaderVerified?:boolean;uploaderUrl?:string};
@@ -89,7 +89,20 @@ export default function Page(){
     setVideoUrl(candidates[0]);
     if(Capacitor.isNativePlatform()){
      try{
-      await NativeAudio.playVideo({url:candidates[0],videoId:id,title:data.title||v.title,artist:data.uploader||v.uploader||"Seyir",artwork:data.thumbnailUrl||v.thumbnail||"",mimeType:playable[0]?.mimeType|| (candidates[0]===data.hls?"application/vnd.apple.mpegurl":candidates[0]===data.dash?"application/dash+xml":""),candidates:JSON.stringify([...playable.map((x:{url:string;quality:string;mimeType?:string})=>({url:x.url,quality:x.quality,mimeType:x.mimeType||""})),...(data.hls?[{url:data.hls,quality:"HLS · Otomatik",mimeType:"application/vnd.apple.mpegurl"}]:[]),...(data.dash?[{url:data.dash,quality:"DASH · Uyarlanabilir",mimeType:"application/dash+xml"}]:[])])});
+       const queueStart=sourceQueue.findIndex(item=>idOf(item)===id);
+       const queueSlice=(queueStart>=0?sourceQueue.slice(queueStart):[v,...sourceQueue.filter(item=>idOf(item)!==id)]).slice(0,10);
+       const nativeQueue=await Promise.all(queueSlice.map(async(item,itemIndex)=>{
+        if(itemIndex===0)return {url:candidates[0],title:data.title||item.title,artist:data.uploader||item.uploader||"Seyir",artwork:data.thumbnailUrl||item.thumbnail||"",mimeType:playable[0]?.mimeType||(candidates[0]===data.hls?"application/vnd.apple.mpegurl":candidates[0]===data.dash?"application/dash+xml":""),videoId:idOf(item)};
+        try{
+         const nextData=await fetchPlayableStream(idOf(item));
+         const nextPlayable=(nextData.videoStreams||[]).filter((x:{videoOnly?:boolean;url:string})=>!x.videoOnly&&x.url).sort((x:{height?:number},y:{height?:number})=>(y.height||0)-(x.height||0))[0];
+         const nextSource=nextPlayable||(nextData.hls?{url:nextData.hls,mimeType:"application/vnd.apple.mpegurl"}:nextData.dash?{url:nextData.dash,mimeType:"application/dash+xml"}:null);
+         return nextSource?{url:nextSource.url,title:nextData.title||item.title,artist:nextData.uploader||item.uploader||"Seyir",artwork:nextData.thumbnailUrl||item.thumbnail||"",mimeType:cleanMime(nextSource.mimeType),videoId:idOf(item)}:null;
+        }catch{return null;}
+       }));
+       const readyQueue=nativeQueue.filter((entry):entry is {url:string;title:string;artist:string;artwork:string;mimeType:string;videoId:string}=>Boolean(entry));
+       const queueIndex=readyQueue.findIndex(entry=>entry.videoId===id);
+      await NativeAudio.playVideo({url:candidates[0],videoId:id,title:data.title||v.title,artist:data.uploader||v.uploader||"Seyir",artwork:data.thumbnailUrl||v.thumbnail||"",mimeType:playable[0]?.mimeType|| (candidates[0]===data.hls?"application/vnd.apple.mpegurl":candidates[0]===data.dash?"application/dash+xml":""),queue:JSON.stringify(readyQueue),index:Math.max(0,queueIndex),candidates:JSON.stringify([...playable.map((x:{url:string;quality:string;mimeType?:string})=>({url:x.url,quality:x.quality,mimeType:x.mimeType||""})),...(data.hls?[{url:data.hls,quality:"HLS · Otomatik",mimeType:"application/vnd.apple.mpegurl"}]:[]),...(data.dash?[{url:data.dash,quality:"DASH · Uyarlanabilir",mimeType:"application/dash+xml"}]:[])])});
       setNativePlayerActive(true);
      }catch(err){
       if(requestId!==playerGeneration.current)return;
