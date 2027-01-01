@@ -2,6 +2,8 @@ package __PACKAGE__;
 
 import android.content.Intent;
 import android.os.Build;
+import android.os.Handler;
+import android.os.Looper;
 import android.graphics.Color;
 import android.view.View;
 import com.getcapacitor.Plugin;
@@ -53,14 +55,31 @@ public class SeyirBackgroundAudioPlugin extends Plugin {
         intent.putExtra("queue", call.getString("queue"));
         Integer queueIndex = call.getInt("index");
         intent.putExtra("index", queueIndex == null ? 0 : queueIndex);
+        final Handler handler = new Handler(Looper.getMainLooper());
+        final Runnable timeout = () -> {
+            SeyirMediaService.setPlaybackCallback(null);
+            call.reject("Ses akışı 20 saniye içinde hazır olmadı. Kaynak sunucu yanıt vermiyor olabilir.");
+        };
+        SeyirMediaService.setPlaybackCallback(new SeyirMediaService.PlaybackCallback() {
+            @Override public void onReady() {
+                handler.removeCallbacks(timeout);
+                getActivity().runOnUiThread(call::resolve);
+            }
+            @Override public void onError(String message) {
+                handler.removeCallbacks(timeout);
+                getActivity().runOnUiThread(() -> call.reject(message));
+            }
+        });
+        handler.postDelayed(timeout, 20000);
         try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                 getContext().startForegroundService(intent);
             } else {
                 getContext().startService(intent);
             }
-            call.resolve();
         } catch (Exception error) {
+            handler.removeCallbacks(timeout);
+            SeyirMediaService.setPlaybackCallback(null);
             call.reject("Arka plan medya servisi başlatılamadı: " + error.getMessage());
         }
     }
