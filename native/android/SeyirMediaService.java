@@ -66,6 +66,7 @@ public class SeyirMediaService extends MediaSessionService {
                 String title = intent.getStringExtra("title");
                 String artist = intent.getStringExtra("artist");
                 String artwork = intent.getStringExtra("artwork");
+                String mimeType = intent.getStringExtra("mimeType");
                 MediaMetadata.Builder metadata = new MediaMetadata.Builder()
                     .setTitle(title == null ? "Seyir" : title)
                     .setArtist(artist == null ? "Şimdi dinleniyor" : artist);
@@ -75,6 +76,7 @@ public class SeyirMediaService extends MediaSessionService {
                 MediaItem currentItem = new MediaItem.Builder()
                     .setMediaId(url)
                     .setUri(url)
+                    .setMimeType(mimeType == null || mimeType.isEmpty() ? null : mimeType)
                     .setMediaMetadata(metadata.build())
                     .build();
                 List<MediaItem> queueItems = new ArrayList<>();
@@ -91,10 +93,12 @@ public class SeyirMediaService extends MediaSessionService {
                             .setTitle(entry.optString("title", "Seyir"))
                             .setArtist(entry.optString("artist", "Şimdi dinleniyor"));
                         String itemArtwork = entry.optString("artwork", "");
+                        String itemMimeType = entry.optString("mimeType", "");
                         if (!itemArtwork.isEmpty()) itemMetadata.setArtworkUri(Uri.parse(itemArtwork));
                         queueItems.add(new MediaItem.Builder()
                             .setMediaId(itemUrl)
                             .setUri(itemUrl)
+                            .setMimeType(itemMimeType.isEmpty() ? null : itemMimeType)
                             .setMediaMetadata(itemMetadata.build())
                             .build());
                     }
