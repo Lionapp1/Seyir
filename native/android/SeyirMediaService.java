@@ -44,12 +44,10 @@ public class SeyirMediaService extends MediaSessionService {
         String mime = value == null ? "" : value.split(";", 2)[0].trim().toLowerCase(java.util.Locale.ROOT);
         if (mime.equals("application/x-mpegurl") || mime.equals("application/vnd.apple.mpegurl")) return "application/vnd.apple.mpegurl";
         if (mime.equals("application/dash+xml")) return "application/dash+xml";
-        if (mime.equals("video/mp4") || mime.equals("video/webm") || mime.equals("video/3gpp") || mime.equals("video/quicktime") || mime.equals("audio/mp4") || mime.equals("audio/webm") || mime.equals("audio/mpeg") || mime.equals("audio/aac")) return mime;
+        // Let Media3 sniff progressive containers; API MIME labels can be stale or wrong.
         String lower = url == null ? "" : url.toLowerCase(java.util.Locale.ROOT);
         if (lower.contains(".m3u8")) return "application/vnd.apple.mpegurl";
         if (lower.contains(".mpd")) return "application/dash+xml";
-        if (lower.contains(".webm")) return "video/webm";
-        if (lower.contains(".mp4") || lower.contains(".m4v")) return "video/mp4";
         return null;
     }
 
