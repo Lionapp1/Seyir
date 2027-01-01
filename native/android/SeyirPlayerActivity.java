@@ -489,7 +489,7 @@ public class SeyirPlayerActivity extends Activity {
 
     private void updatePipParams() {
         if (Build.VERSION.SDK_INT < 26 || playerView == null) return;
-        try { updatePictureInPictureParams(buildPipParams(hasActiveVideo())); }
+        try { setPictureInPictureParams(buildPipParams(hasActiveVideo())); }
         catch (Exception ignored) {}
     }
 
