@@ -99,19 +99,57 @@ public class SeyirPlayerActivity extends Activity {
                 status.setVisibility(View.GONE);
                 controller.addListener(new Player.Listener() {
                     @Override public void onPlayerError(androidx.media3.common.PlaybackException error) {
-                        status.setVisibility(View.VISIBLE);
-                        status.setText("Oynatma hatası: " + error.getErrorCodeName());
+                        showPlaybackError(error);
                     }
                     @Override public void onPlaybackStateChanged(int state) {
                         if (state == Player.STATE_BUFFERING) { status.setVisibility(View.VISIBLE); status.setText("Video yükleniyor…"); }
                         else if (state == Player.STATE_READY || state == Player.STATE_ENDED) status.setVisibility(View.GONE);
                     }
                 });
+                // The service can fail before this Activity finishes binding. Read its current
+                // state after attaching the listener so an early error is never silently lost.
+                androidx.media3.common.PlaybackException existingError = controller.getPlayerError();
+                if (existingError != null) showPlaybackError(existingError);
+                else if (controller.getPlaybackState() == Player.STATE_BUFFERING) {
+                    status.setVisibility(View.VISIBLE);
+                    status.setText("Video yükleniyor…");
+                } else if (controller.getPlaybackState() == Player.STATE_READY) {
+                    status.setVisibility(View.GONE);
+                } else {
+                    status.setVisibility(View.VISIBLE);
+                    status.setText("Akışa bağlanılıyor…");
+                }
             } catch (Exception error) {
                 status.setVisibility(View.VISIBLE);
                 status.setText("Medya oturumu bağlanamadı.");
             }
         }, ContextCompat.getMainExecutor(this));
+    }
+
+    private void showPlaybackError(androidx.media3.common.PlaybackException error) {
+        String detail;
+        switch (error.errorCode) {
+            case androidx.media3.common.PlaybackException.ERROR_CODE_PARSING_CONTAINER_UNSUPPORTED:
+                detail = "Bu kaynak biçimi desteklenmiyor. Alternatif video kalitesi deneniyor.";
+                break;
+            case androidx.media3.common.PlaybackException.ERROR_CODE_PARSING_CONTAINER_MALFORMED:
+            case androidx.media3.common.PlaybackException.ERROR_CODE_PARSING_MANIFEST_MALFORMED:
+                detail = "Video akışı bozuk veya eksik geldi. Başka kaynak deneniyor.";
+                break;
+            case androidx.media3.common.PlaybackException.ERROR_CODE_DECODING_FORMAT_UNSUPPORTED:
+            case androidx.media3.common.PlaybackException.ERROR_CODE_DECODING_FORMAT_EXCEEDS_CAPABILITIES:
+                detail = "Bu video codec'i cihaz tarafından desteklenmiyor. Daha uyumlu kalite deneniyor.";
+                break;
+            case androidx.media3.common.PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS:
+            case androidx.media3.common.PlaybackException.ERROR_CODE_IO_INVALID_HTTP_CONTENT_TYPE:
+                detail = "Video sunucusu geçerli medya yanıtı vermedi. Kaynak engellenmiş veya süresi dolmuş olabilir.";
+                break;
+            default:
+                detail = "Akış başlatılamadı (" + error.getErrorCodeName() + "). Alternatif kaynaklar kontrol ediliyor.";
+                break;
+        }
+        status.setVisibility(View.VISIBLE);
+        status.setText(detail);
     }
 
     private void showQualityMenu(View anchor) {
