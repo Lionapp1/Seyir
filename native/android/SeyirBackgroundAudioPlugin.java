@@ -106,7 +106,7 @@ public class SeyirBackgroundAudioPlugin extends Plugin {
             activity.putExtra("videoId", call.getString("videoId") == null ? "" : call.getString("videoId"));
             activity.putExtra("candidates", call.getString("candidates") == null ? "[]" : call.getString("candidates"));
             activity.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-            getContext().startActivity(activity);
+            if (!SeyirPlayerActivity.isOpen()) getContext().startActivity(activity);
         } catch (Exception error) {
             handler.removeCallbacks(timeout);
             SeyirMediaService.setPlaybackCallback(null);
