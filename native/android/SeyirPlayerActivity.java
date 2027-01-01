@@ -16,6 +16,12 @@ import android.util.TypedValue;
 import android.net.Uri;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.Build;
+import android.content.SharedPreferences;
+import android.app.PictureInPictureParams;
+import android.util.Rational;
+import android.view.GestureDetector;
+import android.view.MotionEvent;
 import android.webkit.WebView;
 import android.webkit.WebSettings;
 import android.webkit.WebViewClient;
@@ -45,11 +51,66 @@ public class SeyirPlayerActivity extends Activity {
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
     private Runnable fallbackRunnable;
     private int dp(float v) { return (int)(v * getResources().getDisplayMetrics().density + 0.5f); }
+    private String playerMode = "seyir";
+    private SharedPreferences playerPrefs;
+    private GestureDetector gestureDetector;
+    private boolean subtitlesEnabled = true;
+    private void applyPlayerMode() {
+        if (playerView == null) return;
+        playerView.setUseController(true);
+        playerView.setControllerAutoShow(true);
+        playerView.setControllerHideOnTouch(true);
+        playerView.setControllerShowTimeoutMs("minimal".equals(playerMode) ? 2200 : 4500);
+        playerView.setResizeMode("cinema".equals(playerMode) ? AspectRatioFrameLayout.RESIZE_MODE_ZOOM : AspectRatioFrameLayout.RESIZE_MODE_FIT);
+        if ("mini".equals(playerMode) && Build.VERSION.SDK_INT >= 26) {
+            try { enterPictureInPictureMode(new PictureInPictureParams.Builder().setAspectRatio(new Rational(16, 9)).build()); }
+            catch (Exception ignored) {}
+        }
+    }
+    private void showPlayerModeMenu(View anchor) {
+        PopupMenu menu = new PopupMenu(this, anchor);
+        menu.getMenu().add("Minimal oynatıcı").setOnMenuItemClickListener(item -> { setPlayerMode("minimal"); return true; });
+        menu.getMenu().add("Seyir oynatıcı").setOnMenuItemClickListener(item -> { setPlayerMode("seyir"); return true; });
+        menu.getMenu().add("Sinema modu").setOnMenuItemClickListener(item -> { setPlayerMode("cinema"); return true; });
+        menu.getMenu().add("Mini oynatıcı (PiP)").setOnMenuItemClickListener(item -> { setPlayerMode("mini"); return true; });
+        menu.show();
+    }
+    private void setPlayerMode(String mode) {
+        playerMode = mode;
+        if (playerPrefs != null) playerPrefs.edit().putString("mode", mode).apply();
+        applyPlayerMode();
+    }
+    private void showPlaybackOptions(View anchor) {
+        PopupMenu menu = new PopupMenu(this, anchor);
+        if (controller != null) {
+            float speed = controller.getPlaybackParameters().speed;
+            menu.getMenu().add("Oynatma hızı: " + speed + "x").setEnabled(false);
+            for (float value : new float[]{0.5f, 0.75f, 1f, 1.25f, 1.5f, 1.75f, 2f, 2.5f}) {
+                final float selected = value;
+                menu.getMenu().add(value + "x").setOnMenuItemClickListener(item -> {
+                    controller.setPlaybackParameters(new androidx.media3.common.PlaybackParameters(selected));
+                    return true;
+                });
+            }
+            menu.getMenu().add(subtitlesEnabled ? "Altyazıyı kapat" : "Altyazıyı aç").setOnMenuItemClickListener(item -> {
+                subtitlesEnabled = !subtitlesEnabled;
+                controller.setTrackSelectionParameters(controller.getTrackSelectionParameters().buildUpon()
+                    .setTrackTypeDisabled(androidx.media3.common.C.TRACK_TYPE_TEXT, !subtitlesEnabled).build());
+                return true;
+            });
+            menu.getMenu().add("Görüntüyü sığdır").setOnMenuItemClickListener(item -> { playerView.setResizeMode(AspectRatioFrameLayout.RESIZE_MODE_FIT); return true; });
+            menu.getMenu().add("Görüntüyü doldur").setOnMenuItemClickListener(item -> { playerView.setResizeMode(AspectRatioFrameLayout.RESIZE_MODE_ZOOM); return true; });
+        }
+        menu.show();
+    }
+
 
     @Override protected void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         active = true;
         title = getIntent().getStringExtra("title") == null ? "Seyir" : getIntent().getStringExtra("title");
+        playerPrefs = getSharedPreferences("seyir_player_preferences", MODE_PRIVATE);
+        playerMode = playerPrefs.getString("mode", "seyir");
         videoId = getIntent().getStringExtra("videoId") == null ? "" : getIntent().getStringExtra("videoId").replaceAll("[^A-Za-z0-9_-]", "");
         try { candidates = new JSONArray(getIntent().getStringExtra("candidates") == null ? "[]" : getIntent().getStringExtra("candidates")); } catch (Exception ignored) {}
         getWindow().setStatusBarColor(Color.BLACK);
@@ -102,8 +163,37 @@ public class SeyirPlayerActivity extends Activity {
         quality.setBackgroundColor(Color.TRANSPARENT);
         quality.setColorFilter(Color.WHITE);
         top.addView(quality, new LinearLayout.LayoutParams(dp(44), dp(44)));
+
         quality.setOnClickListener(v -> showQualityMenu(v));
+        ImageButton modes = new ImageButton(this);
+        modes.setImageResource(android.R.drawable.ic_menu_view);
+        modes.setBackgroundColor(Color.TRANSPARENT);
+        modes.setColorFilter(Color.WHITE);
+        top.addView(modes, new LinearLayout.LayoutParams(dp(44), dp(44)));
+        modes.setOnClickListener(v -> showPlayerModeMenu(v));
+        ImageButton options = new ImageButton(this);
+        options.setImageResource(android.R.drawable.ic_menu_preferences);
+        options.setBackgroundColor(Color.TRANSPARENT);
+        options.setColorFilter(Color.WHITE);
+        top.addView(options, new LinearLayout.LayoutParams(dp(44), dp(44)));
+        options.setOnClickListener(v -> showPlaybackOptions(v));
         root.addView(top, new FrameLayout.LayoutParams(-1, dp(60), Gravity.TOP));
+        gestureDetector = new GestureDetector(this, new GestureDetector.SimpleOnGestureListener() {
+            @Override public boolean onDoubleTap(MotionEvent event) {
+                if (controller == null || playerView == null) return false;
+                long delta = event.getX() < playerView.getWidth() / 2f ? -10000L : 10000L;
+                long duration = controller.getDuration();
+                long target = Math.max(0L, controller.getCurrentPosition() + delta);
+                if (duration > 0) target = Math.min(duration, target);
+                controller.seekTo(target);
+                status.setText(delta < 0 ? "10 saniye geri" : "10 saniye ileri");
+                status.setVisibility(View.VISIBLE);
+                status.postDelayed(() -> { if (status != null) status.setVisibility(View.GONE); }, 850);
+                return true;
+            }
+        });
+        root.setOnTouchListener((view, event) -> { gestureDetector.onTouchEvent(event); return false; });
+
         status = new TextView(this);
         status.setText("Video hazırlanıyor…");
         status.setTextColor(Color.WHITE);
@@ -118,6 +208,7 @@ public class SeyirPlayerActivity extends Activity {
             try {
                 controller = controllerFuture.get();
                 playerView.setPlayer(controller);
+                applyPlayerMode();
                 status.setVisibility(View.GONE);
                 controller.addListener(new Player.Listener() {
                     @Override public void onPlayerError(androidx.media3.common.PlaybackException error) {
@@ -231,6 +322,15 @@ public class SeyirPlayerActivity extends Activity {
         controller.setPlayWhenReady(wasPlaying);
         status.setVisibility(View.VISIBLE);
         status.setText("Kalite değiştiriliyor…");
+    }
+
+
+    @Override public void onPictureInPictureModeChanged(boolean isInPictureInPictureMode, android.content.res.Configuration newConfig) {
+        super.onPictureInPictureModeChanged(isInPictureInPictureMode, newConfig);
+        if (playerView != null) {
+            playerView.setUseController(!isInPictureInPictureMode);
+            if (!isInPictureInPictureMode) applyPlayerMode();
+        }
     }
 
     @Override protected void onDestroy() {
