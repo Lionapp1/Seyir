@@ -1,6 +1,7 @@
 package __PACKAGE__;
 
 import android.content.Intent;
+import android.net.Uri;
 import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
@@ -38,6 +39,23 @@ public class SeyirBackgroundAudioPlugin extends Plugin {
         call.resolve();
     }
 
+
+    @PluginMethod
+    public void openUrl(PluginCall call) {
+        String url = call.getString("url");
+        if (url == null || !(url.startsWith("https://") || url.startsWith("http://"))) {
+            call.reject("Geçerli bir indirme adresi bulunamadı.");
+            return;
+        }
+        try {
+            Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            getContext().startActivity(intent);
+            call.resolve();
+        } catch (Exception error) {
+            call.reject("İndirme bağlantısı açılamadı: " + error.getMessage());
+        }
+    }
 
     @PluginMethod
     public void playVideo(PluginCall call) {
