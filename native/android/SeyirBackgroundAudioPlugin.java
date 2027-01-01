@@ -18,6 +18,7 @@ import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
+import androidx.core.content.ContextCompat;
 
 @CapacitorPlugin(name = "SeyirBackgroundAudio")
 public class SeyirBackgroundAudioPlugin extends Plugin {
@@ -81,6 +82,22 @@ public class SeyirBackgroundAudioPlugin extends Plugin {
         service.putExtra("artwork", artwork == null ? "" : artwork);
         service.putExtra("mimeType", mimeType == null ? "" : mimeType);
         service.putExtra("candidates", call.getString("candidates") == null ? "[]" : call.getString("candidates"));
+        final Handler handler = new Handler(Looper.getMainLooper());
+        final Runnable timeout = () -> {
+            SeyirMediaService.setPlaybackCallback(null);
+            call.reject("Video 25 saniye içinde başlatılamadı. Diğer kaynak denenebilir.");
+        };
+        SeyirMediaService.setPlaybackCallback(new SeyirMediaService.PlaybackCallback() {
+            @Override public void onReady() {
+                handler.removeCallbacks(timeout);
+                getActivity().runOnUiThread(call::resolve);
+            }
+            @Override public void onError(String message) {
+                handler.removeCallbacks(timeout);
+                getActivity().runOnUiThread(() -> call.reject(message));
+            }
+        });
+        handler.postDelayed(timeout, 25000);
         try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) getContext().startForegroundService(service);
             else getContext().startService(service);
@@ -90,8 +107,9 @@ public class SeyirBackgroundAudioPlugin extends Plugin {
             activity.putExtra("candidates", call.getString("candidates") == null ? "[]" : call.getString("candidates"));
             activity.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             getContext().startActivity(activity);
-            call.resolve();
         } catch (Exception error) {
+            handler.removeCallbacks(timeout);
+            SeyirMediaService.setPlaybackCallback(null);
             call.reject("Yerel Media3 oynatıcı başlatılamadı: " + error.getMessage());
         }
     }
