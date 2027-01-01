@@ -177,7 +177,7 @@ public class SeyirPlayerActivity extends Activity {
         options.setOnClickListener(v -> showPlaybackOptions(v));
         ImageButton tracksButton = new ImageButton(this);
         tracksButton.setImageResource(android.R.drawable.ic_lock_silent_mode_off);
-        tracksButton.setBackgroundColor(0x332FFFFFF);
+        tracksButton.setBackgroundColor(0x33FFFFFF);
         tracksButton.setColorFilter(0xFF71C7FF);
         top.addView(tracksButton, new LinearLayout.LayoutParams(dp(44), dp(44)));
         tracksButton.setOnClickListener(v -> showAudioSubtitlePanel(v));
