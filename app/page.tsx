@@ -8,7 +8,7 @@ type LocalState={saved:string[];liked:string[];history:string[];subscriptions:st
 const APIS=[process.env.NEXT_PUBLIC_PIPED_API_BASE||"https://pipedapi.leptons.xyz","https://pipedapi.nosebs.ru","https://pipedapi.kavin.rocks"];
 const cats=["Tümü","Müzik","Oyun","Spor","Canlı","Teknoloji","Eğlence","Eğitim","Bilim","Podcast"];
 const idOf=(v:Video)=>v.url?.match(/[?&]v=([^&]+)/)?.[1]||v.url?.split("/").filter(Boolean).pop()||"";
-const duration=(n?:number)=>n?[Math.floor(n/3600),Math.floor(n%3600/60),n%60].filter((x,i)=>x>0||i>0).map(x=>String(x).padStart(2,"0")).join(":"):"";
+const duration=(n?:number)=>n?[Math.floor(n/3600),Math.floor(n%3600/60),n%60].filter((x:number,i:number)=>x>0||i>0).map(x=>String(x).padStart(2,"0")).join(":"):"";
 const views=(n?:number)=>!n?"":n>=1e6?(n/1e6).toFixed(1)+" Mn görüntüleme":n>=1e3?(n/1e3).toFixed(1)+" B görüntüleme":n+" görüntüleme";
 const blank:LocalState={saved:[],liked:[],history:[],subscriptions:[],playlists:{}};
 const readLocal=():LocalState=>{try{return {...blank,...JSON.parse(localStorage.getItem("seyir-data")||"{}")};}catch{return blank;}};
