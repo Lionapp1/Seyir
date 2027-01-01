@@ -167,3 +167,37 @@ body{padding:0;margin:0;background:var(--bg)}
  .main{padding-left:18px;padding-right:18px}
  .watch-page .player{grid-template-columns:minmax(0,1fr) 270px}
 }
+
+/* Seyir compact settings refresh */
+.settings-page{padding:calc(10px + env(safe-area-inset-top)) 12px calc(12px + env(safe-area-inset-bottom))!important}
+.settings-panel{width:min(620px,100%);border-radius:16px;padding:16px!important;box-shadow:0 18px 60px #0003}
+.settings-panel .player-head{margin-bottom:12px!important;gap:10px}
+.settings-panel .player-head b{font-size:16px!important;letter-spacing:-.25px}
+.settings-panel .player-head .sub,.settings-panel .player-head p{font-size:11px;margin:3px 0 0}
+.setting-group{padding:12px 0!important}
+.setting-group h3{font-size:13px!important;gap:7px}
+.setting-group>p{font-size:10px!important;margin-bottom:9px!important}
+.theme-options{gap:7px!important}
+.theme-options button{padding:10px!important;gap:5px!important;border-radius:11px!important;min-height:84px}
+.theme-options button.selected{padding:9px!important}
+.theme-options button svg{width:18px!important;height:18px!important}
+.theme-options b{font-size:11px!important}
+.theme-options small{font-size:9px!important;line-height:1.25}
+.setting-switch,.setting-info{padding:9px 0!important;gap:10px}
+.setting-switch b,.setting-info{font-size:11px!important}
+.setting-switch small{font-size:9px!important}
+.setting-switch input{width:17px;height:17px}
+.settings-done{padding:10px!important;font-size:12px}
+@media(max-width:520px){
+ .settings-page{padding-left:9px!important;padding-right:9px!important}
+ .settings-panel{padding:13px!important}
+ .theme-options{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+ .theme-options button{grid-template-columns:1fr!important;justify-items:start!important;min-height:78px;padding:8px!important}
+ .theme-options button.selected{padding:7px!important}
+ .theme-options small{grid-column:auto!important}
+ .settings-panel .player-head b{font-size:15px!important}
+}
+/* No application chrome above the search row; only OS status/navigation bars remain. */
+.top,.topbar,.app-topbar,.brand-bar,.header-bar{display:none!important}
+.main{padding-top:calc(6px + env(safe-area-inset-top))!important}
+@media(max-width:700px){.main{padding-top:calc(4px + env(safe-area-inset-top))!important}}
