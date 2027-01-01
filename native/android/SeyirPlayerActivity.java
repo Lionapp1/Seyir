@@ -32,6 +32,8 @@ import androidx.media3.ui.AspectRatioFrameLayout;
 import com.google.common.util.concurrent.ListenableFuture;
 
 public class SeyirPlayerActivity extends Activity {
+    private static volatile boolean active = false;
+    public static boolean isOpen() { return active; }
     private PlayerView playerView;
     private MediaController controller;
     private ListenableFuture<MediaController> controllerFuture;
@@ -46,6 +48,7 @@ public class SeyirPlayerActivity extends Activity {
 
     @Override protected void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        active = true;
         title = getIntent().getStringExtra("title") == null ? "Seyir" : getIntent().getStringExtra("title");
         videoId = getIntent().getStringExtra("videoId") == null ? "" : getIntent().getStringExtra("videoId").replaceAll("[^A-Za-z0-9_-]", "");
         try { candidates = new JSONArray(getIntent().getStringExtra("candidates") == null ? "[]" : getIntent().getStringExtra("candidates")); } catch (Exception ignored) {}
@@ -121,7 +124,12 @@ public class SeyirPlayerActivity extends Activity {
                         showPlaybackError(error);
                     }
                     @Override public void onPlaybackStateChanged(int state) {
-                        if (state == Player.STATE_BUFFERING) { status.setVisibility(View.VISIBLE); status.setText("Video yükleniyor…"); }
+                        if (state == Player.STATE_BUFFERING) {
+                            if (webFallback != null) webFallback.setVisibility(View.GONE);
+                            playerView.setVisibility(View.VISIBLE);
+                            status.setVisibility(View.VISIBLE);
+                            status.setText("Video yükleniyor…");
+                        }
                         else if (state == Player.STATE_READY || state == Player.STATE_ENDED) {
                             mainHandler.removeCallbacksAndMessages(null);
                             if (webFallback != null) webFallback.setVisibility(View.GONE);
@@ -230,6 +238,7 @@ public class SeyirPlayerActivity extends Activity {
         if (webFallback != null) { webFallback.stopLoading(); webFallback.destroy(); webFallback = null; }
         if (playerView != null) playerView.setPlayer(null);
         if (controllerFuture != null) MediaController.releaseFuture(controllerFuture);
+        active = false;
         controller = null;
         super.onDestroy();
     }
