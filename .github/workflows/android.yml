@@ -4,7 +4,7 @@ on:
     branches: [main]
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write
 jobs:
   build-apk:
     runs-on: ubuntu-latest
@@ -24,16 +24,30 @@ jobs:
         uses: android-actions/setup-android@v3
         with:
           packages: 'platform-tools platforms;android-35 build-tools;35.0.0'
+      - name: Kalıcı APK imza anahtarını geri yükle
+        uses: actions/cache@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: seyir-debug-signing-v1
+      - name: Sabit debug imzasını hazırla
+        run: |
+          mkdir -p "$HOME/.android"
+          if [ ! -f "$HOME/.android/debug.keystore" ]; then
+            keytool -genkeypair -v -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey -keypass android -dname "CN=Seyir Debug, OU=Android, O=Seyir, L=Ankara, ST=Ankara, C=TR" -keyalg RSA -keysize 2048 -validity 10000
+          fi
       - name: Bağımlılıkları yükle
-        run: npm install
+        run: npm ci
       - name: Web uygulamasını derle
         run: npm run build
       - name: Android projesini hazırla
+        env:
+          SEYIR_VERSION_CODE: ${{ github.run_number }}
+          SEYIR_VERSION_NAME: 0.1.${{ github.run_number }}
         run: |
           npx cap add android
           npx cap sync android
           python3 scripts/patch_android.py
-      - name: Debug APK oluştur
+      - name: APK oluştur
         run: |
           cd android
           chmod +x gradlew
@@ -41,9 +55,25 @@ jobs:
       - name: APK artifact yükle
         uses: actions/upload-artifact@v4
         with:
-          name: Seyir-Android-debug
+          name: Seyir-Android-v0.1.${{ github.run_number }}
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 30
+      - name: GitHub Release yayımla
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v0.1.${{ github.run_number }}
+          name: Seyir v0.1.${{ github.run_number }}
+          target_commitish: ${{ github.sha }}
+          generate_release_notes: true
+          fail_on_unmatched_files: true
+          files: android/app/build/outputs/apk/debug/app-debug.apk
+          body: |
+            ## Seyir Android
+            - Otomatik sürüm numarası: `0.1.${{ github.run_number }}`
+            - Android telefon ve tablet APK'sı.
+            - CI APK'ları kalıcı debug imzasıyla üretilir; önceki test kurulumunun üzerine yüklenebilir.
+            - Play Store dağıtımı için özel ve gizli release imza anahtarı gerekir.
       - name: Derleme özeti
-        run: echo "Seyir Android debug APK üretildi." >> "$GITHUB_STEP_SUMMARY"
+        run: |
+          echo "Seyir v0.1.${{ github.run_number }} APK üretildi ve GitHub Release yayımlandı." >> "$GITHUB_STEP_SUMMARY"
