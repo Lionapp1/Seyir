@@ -41,6 +41,7 @@ public class SeyirPlayerActivity extends Activity {
     private MediaController controller;
     private ListenableFuture<MediaController> controllerFuture;
     private JSONArray candidates = new JSONArray();
+    private JSONArray queueItems = new JSONArray();
     private String title = "Seyir";
     private TextView status;
     private String videoId = "";
@@ -109,6 +110,7 @@ public class SeyirPlayerActivity extends Activity {
         playerMode = playerPrefs.getString("mode", "seyir");
         videoId = getIntent().getStringExtra("videoId") == null ? "" : getIntent().getStringExtra("videoId").replaceAll("[^A-Za-z0-9_-]", "");
         try { candidates = new JSONArray(getIntent().getStringExtra("candidates") == null ? "[]" : getIntent().getStringExtra("candidates")); } catch (Exception ignored) {}
+        try { queueItems = new JSONArray(getIntent().getStringExtra("queue") == null ? "[]" : getIntent().getStringExtra("queue")); } catch (Exception ignored) {}
         getWindow().setStatusBarColor(Color.BLACK);
         getWindow().setNavigationBarColor(Color.BLACK);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
@@ -186,6 +188,55 @@ public class SeyirPlayerActivity extends Activity {
         status.setTextSize(13);
         status.setGravity(Gravity.CENTER);
         root.addView(status, new FrameLayout.LayoutParams(-1, dp(48), Gravity.BOTTOM));
+        if (queueItems.length() > 1) {
+            LinearLayout queueCard = new LinearLayout(this);
+            queueCard.setOrientation(LinearLayout.VERTICAL);
+            queueCard.setPadding(dp(14), dp(9), dp(14), dp(8));
+            queueCard.setBackgroundColor(0xEE10141F);
+            TextView queueTitle = new TextView(this);
+            queueTitle.setText("SIRADAKİ VİDEOLAR");
+            queueTitle.setTextColor(Color.WHITE);
+            queueTitle.setTextSize(12);
+            queueTitle.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+            queueCard.addView(queueTitle);
+            android.widget.HorizontalScrollView scroll = new android.widget.HorizontalScrollView(this);
+            scroll.setHorizontalScrollBarEnabled(false);
+            LinearLayout queueRow = new LinearLayout(this);
+            queueRow.setOrientation(LinearLayout.HORIZONTAL);
+            for (int i = 0; i < queueItems.length(); i++) {
+                JSONObject entry = queueItems.optJSONObject(i);
+                if (entry == null) continue;
+                final int itemIndex = i;
+                LinearLayout item = new LinearLayout(this);
+                item.setOrientation(LinearLayout.VERTICAL);
+                item.setPadding(dp(10), dp(7), dp(10), dp(7));
+                item.setBackgroundColor(0xFF202637);
+                TextView itemTitle = new TextView(this);
+                itemTitle.setText(entry.optString("title", "Seyir videosu"));
+                itemTitle.setTextColor(Color.WHITE);
+                itemTitle.setTextSize(11);
+                itemTitle.setMaxLines(2);
+                itemTitle.setEllipsize(android.text.TextUtils.TruncateAt.END);
+                item.addView(itemTitle, new LinearLayout.LayoutParams(dp(164), dp(36)));
+                TextView itemMeta = new TextView(this);
+                itemMeta.setText(itemIndex == 0 ? "Şimdi oynatılıyor" : "Sıradaki video");
+                itemMeta.setTextColor(0xFFABB5CA);
+                itemMeta.setTextSize(10);
+                item.addView(itemMeta);
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(184), -2);
+                lp.rightMargin = dp(8);
+                queueRow.addView(item, lp);
+                item.setOnClickListener(v -> {
+                    if (controller != null) {
+                        controller.seekTo(itemIndex, 0L);
+                        controller.play();
+                    }
+                });
+            }
+            scroll.addView(queueRow);
+            queueCard.addView(scroll);
+            root.addView(queueCard, new FrameLayout.LayoutParams(-1, dp(112), Gravity.BOTTOM));
+        }
         setContentView(root);
 
         SessionToken token = new SessionToken(this, new ComponentName(this, SeyirMediaService.class));
