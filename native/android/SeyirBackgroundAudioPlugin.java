@@ -2,6 +2,8 @@ package __PACKAGE__;
 
 import android.content.Intent;
 import android.os.Build;
+import android.graphics.Color;
+import android.view.View;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
@@ -9,6 +11,25 @@ import com.getcapacitor.annotation.CapacitorPlugin;
 
 @CapacitorPlugin(name = "SeyirBackgroundAudio")
 public class SeyirBackgroundAudioPlugin extends Plugin {
+    @PluginMethod
+    public void setSystemBars(PluginCall call) {
+        Boolean light = call.getBoolean("light", false);
+        getActivity().runOnUiThread(() -> {
+            int flags = getActivity().getWindow().getDecorView().getSystemUiVisibility();
+            if (Boolean.TRUE.equals(light)) {
+                flags |= View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+                getActivity().getWindow().setStatusBarColor(Color.WHITE);
+                getActivity().getWindow().setNavigationBarColor(Color.WHITE);
+            } else {
+                flags &= ~(View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
+                getActivity().getWindow().setStatusBarColor(Color.BLACK);
+                getActivity().getWindow().setNavigationBarColor(Color.BLACK);
+            }
+            getActivity().getWindow().getDecorView().setSystemUiVisibility(flags);
+        });
+        call.resolve();
+    }
+
     @PluginMethod
     public void play(PluginCall call) {
         String url = call.getString("url");
