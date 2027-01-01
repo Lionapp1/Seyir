@@ -175,6 +175,12 @@ public class SeyirPlayerActivity extends Activity {
         options.setColorFilter(Color.WHITE);
         top.addView(options, new LinearLayout.LayoutParams(dp(44), dp(44)));
         options.setOnClickListener(v -> showPlaybackOptions(v));
+        ImageButton tracksButton = new ImageButton(this);
+        tracksButton.setImageResource(android.R.drawable.ic_lock_silent_mode_off);
+        tracksButton.setBackgroundColor(0x332FFFFFF);
+        tracksButton.setColorFilter(0xFF71C7FF);
+        top.addView(tracksButton, new LinearLayout.LayoutParams(dp(44), dp(44)));
+        tracksButton.setOnClickListener(v -> showAudioSubtitlePanel(v));
         root.addView(top, new FrameLayout.LayoutParams(-1, dp(60), Gravity.TOP));
         gestureDetector = new GestureDetector(this, new GestureDetector.SimpleOnGestureListener() {
             @Override public boolean onDoubleTap(MotionEvent event) {
@@ -369,6 +375,35 @@ public class SeyirPlayerActivity extends Activity {
         }).start();
     }
 
+    private void showAudioSubtitlePanel(View anchor) {
+        if (controller == null) return;
+        PopupMenu menu = new PopupMenu(this, anchor);
+        androidx.media3.common.Tracks tracks = controller.getCurrentTracks();
+        boolean found = false;
+        for (androidx.media3.common.Tracks.Group group : tracks.getGroups()) {
+            int type = group.getType();
+            if (type != androidx.media3.common.C.TRACK_TYPE_AUDIO && type != androidx.media3.common.C.TRACK_TYPE_TEXT) continue;
+            for (int i = 0; i < group.length; i++) {
+                if (!group.isTrackSupported(i)) continue;
+                androidx.media3.common.Format format = group.getTrackFormat(i);
+                String kind = type == androidx.media3.common.C.TRACK_TYPE_AUDIO ? "Ses" : "Altyazı";
+                String name = format.label != null ? format.label : (format.language != null ? format.language : kind + " " + (i + 1));
+                final int selectedTrack = i;
+                final androidx.media3.common.TrackSelectionOverride override = new androidx.media3.common.TrackSelectionOverride(group.getMediaTrackGroup(), java.util.Collections.singletonList(selectedTrack));
+                menu.getMenu().add(kind + " · " + name).setOnMenuItemClickListener(item -> {
+                    controller.setTrackSelectionParameters(controller.getTrackSelectionParameters().buildUpon().setOverrideForType(override).build());
+                    return true;
+                });
+                found = true;
+            }
+        }
+        menu.getMenu().add("Altyazıyı kapat").setOnMenuItemClickListener(item -> {
+            controller.setTrackSelectionParameters(controller.getTrackSelectionParameters().buildUpon().setTrackTypeDisabled(androidx.media3.common.C.TRACK_TYPE_TEXT, true).build());
+            return true;
+        });
+        if (!found) menu.getMenu().add("Bu videoda ayrı ses/altyazı izi yok").setEnabled(false);
+        menu.show();
+    }
     private void showQualityMenu(View anchor) {
         PopupMenu menu = new PopupMenu(this, anchor);
         if (candidates.length() == 0) menu.getMenu().add("Kalite bilgisi mevcut değil").setEnabled(false);
