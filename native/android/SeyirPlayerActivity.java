@@ -135,13 +135,11 @@ public class SeyirPlayerActivity extends Activity {
         long position = Math.max(0L, controller.getCurrentPosition());
         boolean wasPlaying = controller.getPlayWhenReady();
         String mime = entry.optString("mimeType", "").split(";", 2)[0].trim().toLowerCase(java.util.Locale.ROOT);
-        if (!mime.equals("video/mp4") && !mime.equals("video/webm") && !mime.equals("video/3gpp") && !mime.equals("video/quicktime") && !mime.equals("application/vnd.apple.mpegurl") && !mime.equals("application/x-mpegurl") && !mime.equals("application/dash+xml")) mime = "";
+        if (!mime.equals("application/vnd.apple.mpegurl") && !mime.equals("application/x-mpegurl") && !mime.equals("application/dash+xml")) mime = "";
         if (mime.isEmpty()) {
             String lower = url.toLowerCase(java.util.Locale.ROOT);
             if (lower.contains(".m3u8")) mime = "application/vnd.apple.mpegurl";
             else if (lower.contains(".mpd")) mime = "application/dash+xml";
-            else if (lower.contains(".webm")) mime = "video/webm";
-            else if (lower.contains(".mp4") || lower.contains(".m4v")) mime = "video/mp4";
         }
         MediaItem item = new MediaItem.Builder().setUri(Uri.parse(url)).setMimeType(mime.isEmpty() ? null : mime).build();
         controller.setMediaItem(item, position);
