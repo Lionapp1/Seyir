@@ -48,7 +48,7 @@ export default function Page(){
    responseCache.set(path,{at:Date.now(),data:winner.data});
    return {...winner.data,__seyirApiBase:winner.base};
   }catch{
-   const mirrorAttempts=INVIDIOUS_APIS.map(async(base)=>{
+   const mirrorAttempts=INVIDIOUS_APIS.filter(base=>!excluded.includes("invidious:"+base)).map(async(base)=>{
     const response=await fetch(base+"/api/v1/videos/"+encodeURIComponent(id),{headers:{Accept:"application/json"},signal:AbortSignal.timeout(8500),cache:"no-store"});
     if(!response.ok)throw Error("Invidious HTTP "+response.status);
     const data=await response.json();
@@ -79,7 +79,20 @@ export default function Page(){
      try{
       await NativeAudio.playVideo({url:candidates[0],videoId:id,title:data.title||v.title,artist:data.uploader||v.uploader||"Seyir",artwork:data.thumbnailUrl||v.thumbnail||"",mimeType:playable[0]?.mimeType|| (candidates[0]===data.hls?"application/vnd.apple.mpegurl":""),candidates:JSON.stringify([...playable.map((x:{url:string;quality:string;mimeType?:string})=>({url:x.url,quality:x.quality,mimeType:x.mimeType||""})),...(data.hls?[{url:data.hls,quality:"HLS · Otomatik",mimeType:"application/vnd.apple.mpegurl"}]:[])])});
       setNativePlayerActive(true);
-     }catch(err){setFallbackPlayer(true);setPlayerError("Yerel Media3 oynatıcı açılamadı: "+(err instanceof Error?err.message:"Bilinmeyen hata"));}
+     }catch(err){
+      if(requestId!==playerGeneration.current)return;
+      const failedBase=String(data.__seyirApiBase||"");
+      if(failedBase&&!failedStreamApisRef.current[id]?.includes(failedBase)){
+       failedStreamApisRef.current[id]=[...(failedStreamApisRef.current[id]||[]),failedBase];
+      }
+      if(failedBase&&(failedStreamApisRef.current[id]||[]).length<APIS.length+INVIDIOUS_APIS.length){
+       setPlayerError("Bu sunucunun akışı açılamadı. Başka bir video sunucusu deneniyor…");
+       await play(v,sourceQueue);
+       return;
+      }
+      setFallbackPlayer(true);
+      setPlayerError("Video kaynaklarının tamamı denendi ancak oynatma başlatılamadı: "+(err instanceof Error?err.message:"Bilinmeyen hata"));
+     }
     }
    }else{setFallbackPlayer(true);setPlayerError("Bu video için çalışır bir akış bulunamadı. Başka bir kaynak denenebilir.");}}catch(e){if(requestId!==playerGeneration.current)return;setFallbackPlayer(true);setPlayerError("Video akışı alınamadı: "+(e instanceof Error?e.message:"Kaynak sunucular yanıt vermedi")+". Yeniden deneyebilirsin.");}finally{if(requestId===playerGeneration.current)setPlayerBusy(false);}};
  const startBackgroundAudio=async()=>{if(!chosen||!audioUrl)return;setAudioBusy(true);try{if(Capacitor.isNativePlatform()){const currentId=idOf(chosen);const rawQueue=watchQueue.length?watchQueue:[chosen];const foundIndex=rawQueue.findIndex(v=>idOf(v)===currentId);const queueVideos=foundIndex<0?[chosen,...rawQueue]:rawQueue;const currentIndex=foundIndex<0?0:foundIndex;const from=Math.max(0,currentIndex-2);const candidates=queueVideos.slice(from,Math.min(queueVideos.length,currentIndex+6));const resolved=await Promise.all(candidates.map(async(v)=>{if(idOf(v)===currentId)return {videoId:currentId,url:audioUrl,title:stream?.title||v.title,artist:stream?.uploader||v.uploader||"Seyir",artwork:stream?.thumbnailUrl||v.thumbnail||"",mimeType:audioMimeType};try{const d=await fetchPlayableStream(idOf(v));const a=(d.audioStreams||[]).filter((x:{url:string})=>x.url).sort((x:{bitrate?:number},y:{bitrate?:number})=>(y.bitrate||0)-(x.bitrate||0))[0];const muxed=(d.videoStreams||[]).filter((x:{videoOnly?:boolean;url:string})=>!x.videoOnly&&x.url).sort((x:{height?:number},y:{height?:number})=>(y.height||0)-(x.height||0))[0];const source=a||muxed||(d.hls?{url:d.hls,mimeType:"application/vnd.apple.mpegurl"}:null);return source?{videoId:idOf(v),url:source.url,title:d.title||v.title,artist:d.uploader||v.uploader||"Seyir",artwork:d.thumbnailUrl||v.thumbnail||"",mimeType:cleanMime(source.mimeType)}:null;}catch{return null;}}));const queue=resolved.filter((x):x is {videoId:string;url:string;title:string;artist:string;artwork:string;mimeType:string}=>Boolean(x));const selected=queue.findIndex(x=>x.videoId===currentId);if(selected<0)throw Error("Seçili parça oynatma kuyruğuna eklenemedi.");await NativeAudio.play({url:audioUrl,title:stream?.title||chosen.title,artist:stream?.uploader||chosen.uploader||"Seyir",artwork:stream?.thumbnailUrl||chosen.thumbnail||"",mimeType:audioMimeType,queue:JSON.stringify(queue),index:selected});if(videoRef.current)videoRef.current.pause();}else{if(videoRef.current)videoRef.current.pause();if(!audioRef.current)throw Error("Ses oynatıcısı hazır değil.");audioRef.current.src=audioUrl;audioRef.current.load();await audioRef.current.play();}setAudioMode(true);setAudioPaused(false);setNotice("Arka plan dinleme başlatıldı.");}catch(e){setNotice("Arka plan oynatması başlatılamadı: "+(e instanceof Error?e.message:"Beklenmeyen oynatma hatası"));}finally{setAudioBusy(false);}};
