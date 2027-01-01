@@ -82,6 +82,8 @@ public class SeyirBackgroundAudioPlugin extends Plugin {
         service.putExtra("artwork", artwork == null ? "" : artwork);
         service.putExtra("mimeType", mimeType == null ? "" : mimeType);
         service.putExtra("candidates", call.getString("candidates") == null ? "[]" : call.getString("candidates"));
+        service.putExtra("queue", call.getString("queue") == null ? "[]" : call.getString("queue"));
+        service.putExtra("index", call.getInt("index", 0));
         final Handler handler = new Handler(Looper.getMainLooper());
         final Runnable timeout = () -> {
             SeyirMediaService.setPlaybackCallback(null);
@@ -105,6 +107,7 @@ public class SeyirBackgroundAudioPlugin extends Plugin {
             activity.putExtra("title", videoTitle == null ? "Seyir" : videoTitle);
             activity.putExtra("videoId", call.getString("videoId") == null ? "" : call.getString("videoId"));
             activity.putExtra("candidates", call.getString("candidates") == null ? "[]" : call.getString("candidates"));
+            activity.putExtra("queue", call.getString("queue") == null ? "[]" : call.getString("queue"));
             activity.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             if (!SeyirPlayerActivity.isOpen()) getContext().startActivity(activity);
         } catch (Exception error) {
