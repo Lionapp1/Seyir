@@ -53,6 +53,17 @@ if "androidx.media3:media3-exoplayer" not in gradle_text:
         raise SystemExit("Android Gradle dependencies bloğu bulunamadı.")
     gradle.write_text(gradle_text, encoding="utf-8")
 
+if "androidx.media3:media3-exoplayer-hls" not in gradle_text:
+    gradle_text, count = re.subn(
+        r"(dependencies\s*\{)",
+        r'\1\n    implementation "androidx.media3:media3-exoplayer-hls:1.6.1"',
+        gradle_text,
+        count=1,
+    )
+    if count != 1:
+        raise SystemExit("Android Gradle dependencies bloğu bulunamadı (HLS).")
+    gradle.write_text(gradle_text, encoding="utf-8")
+
 manifest_text = manifest.read_text(encoding="utf-8")
 for permission in (
     "android.permission.FOREGROUND_SERVICE",
