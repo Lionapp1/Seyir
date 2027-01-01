@@ -54,13 +54,15 @@ if "androidx.media3:media3-exoplayer" not in gradle_text:
     gradle.write_text(gradle_text, encoding="utf-8")
 
 manifest_text = manifest.read_text(encoding="utf-8")
-if "android.permission.FOREGROUND_SERVICE" not in manifest_text:
-    permissions = """    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
-    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
-    <uses-permission android:name="android.permission.WAKE_LOCK" />
-    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
-"""
-    manifest_text = re.sub(r"(?=<application\b)", permissions, manifest_text, count=1)
+for permission in (
+    "android.permission.FOREGROUND_SERVICE",
+    "android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK",
+    "android.permission.WAKE_LOCK",
+    "android.permission.POST_NOTIFICATIONS",
+):
+    if f'android:name="{permission}"' not in manifest_text:
+        line = f'    <uses-permission android:name="{permission}" />\\n'
+        manifest_text = re.sub(r"(?=<application\\b)", lambda match, value=line: value, manifest_text, count=1)
 
 if "SeyirMediaService" not in manifest_text:
     service = """        <service
