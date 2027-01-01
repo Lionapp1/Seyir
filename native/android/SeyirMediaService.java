@@ -68,10 +68,8 @@ public class SeyirMediaService extends MediaSessionService {
         super.onCreate();
         java.util.Map<String, String> requestHeaders = new java.util.HashMap<>();
         requestHeaders.put("Accept", "*/*");
-        requestHeaders.put("Referer", "https://www.youtube.com/");
-        requestHeaders.put("Origin", "https://www.youtube.com");
         DefaultHttpDataSource.Factory httpFactory = new DefaultHttpDataSource.Factory()
-            .setUserAgent("Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36")
+            .setUserAgent("Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36 Seyir/1.0")
             .setDefaultRequestProperties(requestHeaders)
             .setAllowCrossProtocolRedirects(true)
             .setConnectTimeoutMs(15000)
