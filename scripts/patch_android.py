@@ -61,8 +61,8 @@ for permission in (
     "android.permission.POST_NOTIFICATIONS",
 ):
     if f'android:name="{permission}"' not in manifest_text:
-        line = f'    <uses-permission android:name="{permission}" />\\n'
-        manifest_text = re.sub(r"(?=<application\\b)", lambda match, value=line: value, manifest_text, count=1)
+        line = f'    <uses-permission android:name="{permission}" />\n'
+        manifest_text = re.sub(r"(?=<application\b)", lambda match, value=line: value, manifest_text, count=1)
 
 if "SeyirMediaService" not in manifest_text:
     service = """        <service
