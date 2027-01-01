@@ -33,11 +33,13 @@ import com.getcapacitor.BridgeActivity;
 public class MainActivity extends BridgeActivity {{
     @Override
     public void onCreate(Bundle savedInstanceState) {{
+        registerPlugin(SeyirBackgroundAudioPlugin.class);
+        super.onCreate(savedInstanceState);
+        // Apply after BridgeActivity initialization so its defaults cannot
+        // repaint the Android system bars with a light background.
         getWindow().setStatusBarColor(Color.BLACK);
         getWindow().setNavigationBarColor(Color.BLACK);
         getWindow().getDecorView().setSystemUiVisibility(0);
-        registerPlugin(SeyirBackgroundAudioPlugin.class);
-        super.onCreate(savedInstanceState);
     }}
 }}
 """, encoding="utf-8")
