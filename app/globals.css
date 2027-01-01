@@ -125,3 +125,20 @@ body{padding:0;margin:0;background:var(--bg)}
 }
 
 .watch-page{padding-top:0!important}.watch-page .player-head{padding-top:calc(10px + env(safe-area-inset-top))!important}@media(max-width:700px){.watch-page{padding-bottom:calc(88px + env(safe-area-inset-bottom))!important}}
+
+
+/* Seyir: remove the bulky global top bar; keep search integrated with page content. */
+.top{display:none!important}
+.main-search{display:grid;grid-template-columns:auto minmax(180px,1fr) auto;align-items:center;gap:18px;width:min(1120px,100%);margin:0 auto 26px;padding:0 4px}
+.main-brand{display:flex;align-items:center;gap:8px;color:var(--text);font-size:22px;font-weight:900;letter-spacing:-1.2px;text-decoration:none}
+.main-brand img{width:31px;height:31px;object-fit:contain}
+.main-brand span{color:#5369e8}
+.main-search .search-wrap{width:100%;max-width:620px;margin:0 auto}
+.main-tools{display:flex;align-items:center;gap:8px}
+.main-tools button{width:40px;height:40px;border:1px solid var(--line);border-radius:13px;background:var(--surface);color:var(--text);display:grid;place-items:center}
+.main-tools button:hover{background:var(--surface-2)}
+.fallback-player{min-height:190px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:26px;text-align:center;background:var(--surface-2);border:1px solid var(--line);border-radius:16px;color:var(--text)}
+.fallback-player p{max-width:520px;color:var(--muted);font-size:13px;line-height:1.6;margin:0}
+.fallback-player button{display:flex;align-items:center;gap:8px;padding:10px 14px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--text);font-weight:700}
+.fallback-symbol{width:54px;height:54px;display:grid;place-items:center;border-radius:17px;background:var(--surface);color:var(--accent)}
+@media(max-width:700px){.main-search{grid-template-columns:auto minmax(0,1fr) auto;gap:9px;margin-bottom:18px;padding:0 12px}.main-brand{font-size:18px}.main-brand img{width:27px;height:27px}.main-tools{gap:5px}.main-tools button{width:34px;height:36px;border-radius:10px}.main-search .search{min-width:0}.main-search .search input{font-size:13px;padding:10px 9px}}
