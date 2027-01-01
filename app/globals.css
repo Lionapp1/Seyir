@@ -66,7 +66,7 @@ html,body{background:var(--bg);color:var(--text);min-height:100%;overscroll-beha
 @media(min-width:851px) and (max-width:1100px){.watch-page .player{grid-template-columns:minmax(0,1fr) 270px;gap:16px}.queue-item img{width:88px}}
 
 
-.watch-mode>.top{display:none!important}.watch-mode>.mobile{display:flex!important}
+.watch-mode>.top{display:none!important}@media(max-width:700px){.watch-mode>.mobile{display:flex!important}}
 .watch-page .video-stage,.watch-page .fallback-player,.watch-page .status,.watch-page .error{grid-column:1!important}
 .watch-page .watch-queue{grid-column:2!important;grid-row:2!important}
 :root[data-compact="true"] .grid{gap:12px 12px}
