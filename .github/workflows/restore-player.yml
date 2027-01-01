@@ -11,24 +11,15 @@ jobs:
       contents: write
     steps:
       - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-          token: ${{ secrets.GITHUB_TOKEN }}
-      - name: Restore player activity from good commit
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Download good player activity
         run: |
-          echo "listing native"
-          ls -la native/android || true
-          echo "git show"
-          git show 8f92454d20c76709c9a5115d6495c7a4a6468b70:native/android/SeyirPlayerActivity.java > /tmp/player.java
-          wc -c /tmp/player.java
-          head -5 /tmp/player.java
-          cp /tmp/player.java native/android/SeyirPlayerActivity.java
+          set -eux
+          curl -fsSL -o native/android/SeyirPlayerActivity.java \
+            "https://raw.githubusercontent.com/Lionapp1/Seyir/8f92454d20c76709c9a5115d6495c7a4a6468b70/native/android/SeyirPlayerActivity.java"
           wc -c native/android/SeyirPlayerActivity.java
+          grep -q onDestroy native/android/SeyirPlayerActivity.java
           git config user.name "Seyir CI"
           git config user.email "ci@seyir.app"
           git add native/android/SeyirPlayerActivity.java
-          git status
-          git commit -m "fix: SeyirPlayerActivity.java geri yüklendi" || echo "commit failed or no change"
-          git push origin HEAD:main || git push
+          git commit -m "fix: SeyirPlayerActivity.java raw üzerinden geri yüklendi"
+          git push
