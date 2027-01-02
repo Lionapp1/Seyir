@@ -87,6 +87,8 @@ public class SeyirBackgroundAudioPlugin extends Plugin {
         final Handler handler = new Handler(Looper.getMainLooper());
         final Runnable timeout = () -> {
             SeyirMediaService.setPlaybackCallback(null);
+            getContext().stopService(new Intent(getContext(), SeyirMediaService.class));
+            SeyirPlayerActivity.closeAfterPlaybackFailure();
             call.reject("Video 25 saniye içinde başlatılamadı. Diğer kaynak denenebilir.");
         };
         SeyirMediaService.setPlaybackCallback(new SeyirMediaService.PlaybackCallback() {
@@ -96,7 +98,11 @@ public class SeyirBackgroundAudioPlugin extends Plugin {
             }
             @Override public void onError(String message) {
                 handler.removeCallbacks(timeout);
-                getActivity().runOnUiThread(() -> call.reject(message));
+                getActivity().runOnUiThread(() -> {
+                    getContext().stopService(new Intent(getContext(), SeyirMediaService.class));
+                    SeyirPlayerActivity.closeAfterPlaybackFailure();
+                    call.reject(message);
+                });
             }
         });
         handler.postDelayed(timeout, 25000);
