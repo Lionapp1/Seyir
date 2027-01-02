@@ -124,7 +124,7 @@ adaptive = """<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/a
 (res / "mipmap-anydpi-v26" / "ic_launcher_round.xml").write_text(adaptive, encoding="utf-8")
 
 manifest_text = manifest.read_text(encoding="utf-8")
-app_match = re.search(r"<application\\b([^>]*)>", manifest_text)
+app_match = re.search(r"<application\b([^>]*)>", manifest_text)
 if app_match:
     attrs = app_match.group(1)
     if "android:icon=" not in attrs:
