@@ -19,7 +19,7 @@ if not package_name:
     raise SystemExit("MainActivity paket adı dosya yolundan da belirlenemedi.")
 target_dir = main_activity.parent
 
-for name in ("SeyirBackgroundAudioPlugin.java", "SeyirMediaService.java", "SeyirPlayerActivity.java"):
+for name in ("SeyirBackgroundAudioPlugin.java", "SeyirMediaService.java"):
     template = (root / "native" / "android" / name).read_text(encoding="utf-8")
     (target_dir / name).write_text(template.replace("__PACKAGE__", package_name), encoding="utf-8")
 
@@ -143,17 +143,6 @@ for permission in (
         line = f'    <uses-permission android:name="{permission}" />\n'
         manifest_text = re.sub(r"(?=<application\b)", lambda match, value=line: value, manifest_text, count=1)
 
-if "SeyirPlayerActivity" not in manifest_text:
-    activity = """        <activity
-            android:name=".SeyirPlayerActivity"
-            android:exported="false"
-            android:resizeableActivity="true"
-            android:configChanges="keyboard|keyboardHidden|orientation|screenSize|smallestScreenSize|screenLayout|uiMode"
-            android:supportsPictureInPicture="true"
-            android:theme="@android:style/Theme.Material.NoActionBar" />
-"""
-    manifest_text = re.sub(r"(<application\b[^>]*>)", r"\1\n" + activity, manifest_text, count=1)
-
 if "SeyirMediaService" not in manifest_text:
     service = """        <service
             android:name=".SeyirMediaService"
@@ -167,4 +156,4 @@ if "SeyirMediaService" not in manifest_text:
     manifest_text = re.sub(r"(<application\b[^>]*>)", r"\1\n" + service, manifest_text, count=1)
 
 manifest.write_text(manifest_text, encoding="utf-8")
-print("Seyir Media3 video/ses servisi ve yerel oynatıcı hazır.")
+print("Seyir arka plan ses servisi hazır; video uygulama içinde oynatılır.")
