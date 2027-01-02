@@ -1,11 +1,11 @@
 {
   "name": "Seyir",
   "short_name": "Seyir",
-  "description": "Özgür video deneyimi",
+  "description": "Türkçe videoları keşfet ve izle.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#f7f8fc",
-  "theme_color": "#f7f8fc",
+  "background_color": "#090e1b",
+  "theme_color": "#090e1b",
   "icons": [
     {
       "src": "/icon.svg",
