@@ -26,19 +26,21 @@ const versionParts=(value:string)=>value.replace(/^v/i,"").split(".").map(x=>Num
 const isNewerVersion=(latest:string,current:string)=>{const a=versionParts(latest),b=versionParts(current);for(let i=0;i<Math.max(a.length,b.length);i++){if((a[i]||0)!==(b[i]||0))return (a[i]||0)>(b[i]||0);}return false;};
 const blank:LocalState={saved:[],liked:[],history:[],subscriptions:[],playlists:{}};
 const responseCache=new Map<string,{at:number;data:any}>();
+const raceFirst=async<T>(tasks:Array<(signal:AbortSignal)=>Promise<T>>):Promise<T>=>{const controllers=tasks.map(()=>new AbortController());try{return await Promise.any(tasks.map((task,index)=>task(controllers[index].signal)));}finally{controllers.forEach(controller=>controller.abort());}};
 const readLocal=():LocalState=>{try{return {...blank,...JSON.parse(localStorage.getItem("seyir-data")||"{}")};}catch{return blank;}};
 export default function Page(){
  const [items,setItems]=useState<Video[]>([]),[busy,setBusy]=useState(true),[error,setError]=useState(""),[term,setTerm]=useState(""),[searched,setSearched]=useState(""),[cat,setCat]=useState("Tümü"),[section,setSection]=useState("Ana sayfa"),[chosen,setChosen]=useState<Video|null>(null),[stream,setStream]=useState<Stream|null>(null),[streamApiBase,setStreamApiBase]=useState(""),[playerBusy,setPlayerBusy]=useState(false),[nativePlayerActive,setNativePlayerActive]=useState(false),[playerError,setPlayerError]=useState(""),[apiName,setApiName]=useState("Piped bağlantısı"),[updateInfo,setUpdateInfo]=useState<{tag:string;url:string}|null>(null),[updateChecking,setUpdateChecking]=useState(true),[updateError,setUpdateError]=useState(""),[local,setLocal]=useState<LocalState>(blank),[playlistName,setPlaylistName]=useState(""),[showPlaylist,setShowPlaylist]=useState(false),[notice,setNotice]=useState(""),[suggestions,setSuggestions]=useState<string[]>([]),[showSuggestions,setShowSuggestions]=useState(false),[nextPage,setNextPage]=useState<string|null>(null),[feedQuery,setFeedQuery]=useState(""),[moreBusy,setMoreBusy]=useState(false),[hasMore,setHasMore]=useState(true),[videoUrl,setVideoUrl]=useState(""),[videoCandidates,setVideoCandidates]=useState<string[]>([]),[candidateIndex,setCandidateIndex]=useState(0),[fallbackPlayer,setFallbackPlayer]=useState(false),[audioUrl,setAudioUrl]=useState(""),[audioMimeType,setAudioMimeType]=useState(""),[audioMode,setAudioMode]=useState(false),[audioPaused,setAudioPaused]=useState(false),[audioBusy,setAudioBusy]=useState(false),[currentTime,setCurrentTime]=useState(0),[videoDuration,setVideoDuration]=useState(0),[needsTap,setNeedsTap]=useState(false),[settingsOpen,setSettingsOpen]=useState(false),[watchQueue,setWatchQueue]=useState<Video[]>([]),[theme,setTheme]=useState("amoled-light"),[autoplayNext,setAutoplayNext]=useState(true),[compactMode,setCompactMode]=useState(false),[playbackRate,setPlaybackRate]=useState(1),[theaterMode,setTheaterMode]=useState(false);
  const sentinelRef=useRef<HTMLDivElement|null>(null),feedGeneration=useRef(0),playerGeneration=useRef(0),videoRef=useRef<HTMLVideoElement|null>(null),audioRef=useRef<HTMLAudioElement|null>(null),playerFrameRef=useRef<HTMLDivElement|null>(null),pendingSeekRef=useRef<number|null>(null),failedStreamApisRef=useRef<Record<string,string[]>>({});
  const persist=(next:LocalState)=>{setLocal(next);try{localStorage.setItem("seyir-data",JSON.stringify(next));}catch{}};
- const api=useCallback(async(path:string)=>{const cached=responseCache.get(path);if(cached&&Date.now()-cached.at<25000)return cached.data;let last:unknown;const ordered=[...APIS.slice(preferredApi),...APIS.slice(0,preferredApi)];for(let i=0;i<ordered.length;i+=8){const batch=ordered.slice(i,i+8);const attempts=batch.map(async(base)=>{const cleanBase=base.endsWith("/")?base.slice(0,-1):base;const res=await fetch(cleanBase+path,{headers:{Accept:"application/json"},signal:AbortSignal.timeout(5000),cache:"no-store"});if(!res.ok)throw Error(new URL(base).host+" HTTP "+res.status);const data=await res.json();if(path.startsWith("/search")||path.startsWith("/trending")||path.startsWith("/nextpage/")){const rows=Array.isArray(data)?data:(data?.items||data?.relatedStreams||data?.videos||[]);if(!Array.isArray(rows)||rows.length===0)throw Error(new URL(base).host+" boş içerik döndürdü");}return {base,data};});try{const winner=await Promise.any(attempts);preferredApi=APIS.indexOf(winner.base);setApiName(new URL(winner.base).host);responseCache.set(path,{at:Date.now(),data:winner.data});if(responseCache.size>120)responseCache.delete(responseCache.keys().next().value as string);return winner.data;}catch(e){last=e;}}throw last||Error("Piped API erişilemiyor");},[]);
+ const api=useCallback(async(path:string)=>{const cached=responseCache.get(path);if(cached&&Date.now()-cached.at<25000)return cached.data;let last:unknown;const ordered=[...APIS.slice(preferredApi),...APIS.slice(0,preferredApi)];for(let i=0;i<ordered.length;i+=8){const batch=ordered.slice(i,i+8);const attempts=batch.map(base=>(signal:AbortSignal)=>async(base)=>{const cleanBase=base.endsWith("/")?base.slice(0,-1):base;const res=await fetch(cleanBase+path,{headers:{Accept:"application/json"},signal,cache:"no-store"});if(!res.ok)throw Error(new URL(base).host+" HTTP "+res.status);const data=await res.json();if(path.startsWith("/search")||path.startsWith("/trending")||path.startsWith("/nextpage/")){const rows=Array.isArray(data)?data:(data?.items||data?.relatedStreams||data?.videos||[]);if(!Array.isArray(rows)||rows.length===0)throw Error(new URL(base).host+" boş içerik döndürdü");}return {base,data};});try{const winner=await raceFirst(attempts);preferredApi=APIS.indexOf(winner.base);setApiName(new URL(winner.base).host);responseCache.set(path,{at:Date.now(),data:winner.data});if(responseCache.size>120)responseCache.delete(responseCache.keys().next().value as string);return winner.data;}catch(e){last=e;}}throw last||Error("Piped API erişilemiyor");},[]);
  const fetchPlayableStream=useCallback(async(id:string)=>{
   const path="/streams/"+encodeURIComponent(id);
+  const cached=responseCache.get(path);if(cached&&Date.now()-cached.at<90000)return cached.data;
   const excluded=failedStreamApisRef.current[id]||[];
   const available=APIS.filter(base=>!excluded.includes(base));
-  const attempts=available.map(async(base)=>{
+  const attempts=available.map(base=>(signal:AbortSignal)=>async(base)=>{
    const cleanBase=base.endsWith("/")?base.slice(0,-1):base;
-   const response=await fetch(cleanBase+path,{headers:{Accept:"application/json"},signal:AbortSignal.timeout(6500),cache:"no-store"});
+   const response=await fetch(cleanBase+path,{headers:{Accept:"application/json"},signal,cache:"no-store"});
    if(!response.ok)throw Error("HTTP "+response.status);
    const data=await response.json();
    const progressive=(data.videoStreams||[]).filter((x:{videoOnly?:boolean;url?:string})=>!x.videoOnly&&Boolean(x.url));
@@ -47,16 +49,17 @@ export default function Page(){
   });
   let pipedFailure="Piped aynaları yanıt vermedi";
   try{
-   const winner=await Promise.any(attempts);
+   const winner=await raceFirst(attempts);
    preferredApi=APIS.indexOf(winner.base);
    setApiName(new URL(winner.base).host);
-   responseCache.set(path,{at:Date.now(),data:winner.data});
-   return {...winner.data,__seyirApiBase:winner.base};
+   const resolved={...winner.data,__seyirApiBase:winner.base};
+   responseCache.set(path,{at:Date.now(),data:resolved});
+   return resolved;
   }catch(pipedError){
    const pipedErrors=pipedError instanceof AggregateError?Array.from(pipedError.errors):[pipedError];
    pipedFailure=pipedErrors.map((x:any)=>String(x?.message||x)).slice(0,5).join(" | ")||pipedFailure;
-   const mirrorAttempts=INVIDIOUS_APIS.filter(base=>!excluded.includes("invidious:"+base)).map(async(base)=>{
-    const response=await fetch(base+"/api/v1/videos/"+encodeURIComponent(id),{headers:{Accept:"application/json"},signal:AbortSignal.timeout(8500),cache:"no-store"});
+   const mirrorAttempts=INVIDIOUS_APIS.filter(base=>!excluded.includes("invidious:"+base)).map(base=>(signal:AbortSignal)=>async(base)=>{
+    const response=await fetch(base+"/api/v1/videos/"+encodeURIComponent(id),{headers:{Accept:"application/json"},signal,cache:"no-store"});
     if(!response.ok)throw Error("Invidious HTTP "+response.status);
     const data=await response.json();
     const formats=(data.formatStreams||[]).filter((x:{url?:string;type?:string})=>Boolean(x.url)&&(!x.type||x.type.startsWith("video/")));
@@ -65,9 +68,9 @@ export default function Page(){
     return {base,data:{title:data.title||"Video",uploader:data.author||"Bilinmeyen kanal",description:data.description||"",thumbnailUrl:data.videoThumbnails?.slice(-1)[0]?.url||"",videoStreams,hls:data.hlsUrl||null,dash:data.dashUrl||null,audioStreams:[]}};
    });
    try{
-    const mirror=await Promise.any(mirrorAttempts);
+    const mirror=await raceFirst(mirrorAttempts);
     setApiName(new URL(mirror.base).host+" · alternatif");
-    return {...mirror.data,__seyirApiBase:"invidious:"+mirror.base};
+    const resolved={...mirror.data,__seyirApiBase:"invidious:"+mirror.base};responseCache.set(path,{at:Date.now(),data:resolved});return resolved;
    }catch(mirrorError){
     const details=(mirrorError instanceof AggregateError?Array.from(mirrorError.errors):[mirrorError]).map((x:any)=>String(x?.message||x)).slice(0,6).join(" | ");
     throw new Error("Video akışı alınamadı. Piped: "+pipedFailure+". Invidious: "+(details||"yanıt alınamadı"));
