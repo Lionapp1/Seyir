@@ -1,0 +1,55 @@
+name: Seyir redesign verification
+on:
+  push:
+    branches: [redesign/seyir-next-gen]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: seyir-redesign-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  web-and-android:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Kaynak kodu al
+        uses: actions/checkout@v4
+      - name: Node.js 22 kur
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Java 21 kur
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Android SDK kur
+        uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools platforms;android-35 build-tools;35.0.0'
+      - name: Bağımlılıkları yükle
+        run: npm install
+      - name: TypeScript denetimi
+        run: npm run typecheck
+      - name: Web derlemesi
+        run: npm run build
+      - name: Android projesini oluştur
+        run: |
+          npx cap add android
+          npx cap sync android
+          python3 scripts/patch_android.py
+      - name: Android debug APK derle
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug
+      - name: APK artifact yükle
+        uses: actions/upload-artifact@v4
+        with:
+          name: Seyir-redesign-debug
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
