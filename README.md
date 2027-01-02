@@ -1,31 +1,50 @@
 # Seyir
 
-**Videonun yeni adresi.** Seyir; telefon, tablet ve masaüstü için tasarlanan, Türkçe ve açık kaynaklı video keşif deneyimidir.
+**Videonun yeni adresi.** Seyir, YouTube içeriklerini daha sade, Türkçe ve gizlilik odaklı bir deneyimle keşfetmek için geliştirilen açık kaynaklı bir video uygulamasıdır.
+
+## Ürün hedefi
+- Öncelikli açık tema; isteğe bağlı koyu tema ve cihaz tercihine uyum.
+- Telefon, tablet ve masaüstünde uyumlu arayüz.
+- Native Android oynatma ve arka plan ses oturumu.
+- Kaynak sunucular arasında yedekli video akışı çözümleme.
+- Kullanıcı verilerini varsayılan olarak cihazda tutma.
 
 ## Özellikler
-- Responsive arayüz: masaüstünde sol dock, telefonda alt navigasyon.
-- Göz yormayan açık tema ve özgün Seyir marka ikonu.
-- Piped API ile Türkiye trendleri, video arama ve video akış bilgisi.
-- Birden fazla Piped API sunucusu arasında otomatik geçiş.
-- Daha sonra izle listesi (cihaz üzerinde saklanır).
-- PWA temeli ve Android APK üretimi için Capacitor.
-- GitHub Actions ile otomatik web derlemesi ve Android debug APK artifact'i.
+- Türkiye trendleri, video arama, öneri terimleri ve kategori keşfi.
+- Video ayrıntısı, kuyruk, otomatik sonraki video ve tam ekran.
+- Daha sonra izle, beğeniler, abonelik listesi, geçmiş ve yerel oynatma listeleri.
+- Arka plan ses oynatma ve Android medya bildirimi.
+- Piped API aynaları; akış bulunamadığında desteklenen Invidious aynalarına geçiş.
+- Açık/koyu tema, kompakt görünüm ve oynatma tercihleri.
+- PWA temeli ve Capacitor tabanlı Android uygulaması.
+
+## Teknoloji
+Next.js 15 · React 19 · TypeScript · Lucide · Capacitor 7 · Android Media3 · Piped API
 
 ## Geliştirme
 ```bash
 npm install
 npm run dev
 ```
-Tarayıcıda http://localhost:3000 adresini aç.
+Varsayılan geliştirme adresi: http://localhost:3000
 
-## Piped API
-Uygulama varsayılan olarak birden fazla herkese açık Piped API sunucusunu dener. NEXT_PUBLIC_PIPED_API_BASE ortam değişkeniyle ilk sunucuyu değiştirebilirsin. Herkese açık örnek sunucular zaman zaman kapanabilir veya istek sınırı uygulayabilir; en güvenilir seçenek kendi Piped sunucunu çalıştırmaktır.
+Derleme ve tür kontrolü:
+```bash
+npm run typecheck
+npm run build
+```
 
 ## Android APK
-GitHub Actions > Seyir Android APK iş akışı, Capacitor Android projesini üretir ve app-debug.apk dosyasını artifact olarak yükler. İlk çıktı imzasız debug APK'dır ve cihazda test amaçlı kurulabilir. Google Play veya genel dağıtım için ayrıca güvenli release keystore yapılandırılmalıdır.
+GitHub Actions içindeki **Seyir Android APK** iş akışı Capacitor Android projesini üretir, Media3 native oynatıcı bileşenlerini ekler, APK'yı imzalar ve artifact olarak yükler. Release dağıtımı için özel bir release keystore kullanılmalıdır; CI debug anahtarı yalnızca test kurulumları içindir.
 
-## Teknoloji
-Next.js · React · TypeScript · CSS · Lucide · Capacitor · Piped API
+## API ve güvenilirlik
+Seyir, üçüncü taraf Piped ve Invidious sunucularına bağlıdır. Bu sunucuların kullanılabilirliği, bölgesel erişimi ve YouTube tarafındaki protokol değişiklikleri garanti edilemez. Bir sunucu kapandığında diğer aynalara geçiş denenir. En yüksek süreklilik için güvenilir, güncel bir kendi sunucunuzu yapılandırmanız önerilir. Video akışı başarısı canlı ağ ve kaynak sunucuya bağlıdır; hiçbir üçüncü taraf istemci her videonun her zaman oynatılacağını garanti edemez.
+
+## Gizlilik
+Arama ve video istekleri seçilen üçüncü taraf API sunucularına gönderilir. Yerel beğeniler, geçmiş ve listeler cihazın tarayıcı depolamasında tutulur. Sunucu gizlilik politikalarını okuyup tercih ettiğiniz örneği seçin.
+
+## Marka ve hukuki not
+Seyir bağımsız bir açık kaynak projesidir; YouTube veya Google tarafından desteklenmez. YouTube markaları ve içerikleri ilgili hak sahiplerine aittir. Üçüncü taraf API'lerin kullanım koşullarına uyun.
 
 ## Lisans
-MIT. Piped ve YouTube kendi lisans ve kullanım koşullarına tabidir. Seyir, YouTube'un resmi uygulaması değildir.
+MIT. Üçüncü taraf servislerin ve kütüphanelerin kendi lisansları geçerlidir.
