@@ -138,6 +138,7 @@ public class SeyirBackgroundAudioPlugin extends Plugin {
         intent.putExtra("artist", call.getString("artist") == null ? "Şimdi dinleniyor" : call.getString("artist"));
         intent.putExtra("artwork", call.getString("artwork") == null ? "" : call.getString("artwork"));
         intent.putExtra("mimeType", call.getString("mimeType") == null ? "" : call.getString("mimeType"));
+        intent.putExtra("candidates", call.getString("candidates") == null ? "[]" : call.getString("candidates"));
         intent.putExtra("queue", call.getString("queue"));
         Integer queueIndex = call.getInt("index");
         intent.putExtra("index", queueIndex == null ? 0 : queueIndex);
