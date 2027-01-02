@@ -40,7 +40,14 @@ import com.google.common.util.concurrent.ListenableFuture;
 
 public class SeyirPlayerActivity extends Activity {
     private static volatile boolean active = false;
+    private static volatile SeyirPlayerActivity currentActivity;
     public static boolean isOpen() { return active; }
+    public static void closeAfterPlaybackFailure() {
+        SeyirPlayerActivity activity = currentActivity;
+        if (activity != null) activity.runOnUiThread(() -> {
+            if (!activity.isFinishing()) activity.finish();
+        });
+    }
     private PlayerView playerView;
     private MediaController controller;
     private ListenableFuture<MediaController> controllerFuture;
@@ -121,6 +128,7 @@ public class SeyirPlayerActivity extends Activity {
     @Override protected void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         active = true;
+        currentActivity = this;
         title = getIntent().getStringExtra("title") == null ? "Seyir" : getIntent().getStringExtra("title");
         playerPrefs = getSharedPreferences("seyir_player_preferences", MODE_PRIVATE);
         playerMode = playerPrefs.getString("mode", "seyir");
@@ -164,7 +172,7 @@ public class SeyirPlayerActivity extends Activity {
         close.setBackgroundColor(Color.TRANSPARENT);
         close.setColorFilter(Color.WHITE);
         top.addView(close, new LinearLayout.LayoutParams(dp(44), dp(44)));
-        close.setOnClickListener(v -> { if (hasActiveVideo()) minimizePlayer(); else finish(); });
+        close.setOnClickListener(v -> { stopService(new android.content.Intent(this, SeyirMediaService.class)); finish(); });
         TextView heading = new TextView(this);
         heading.setText(title);
         heading.setTextColor(Color.WHITE);
@@ -717,6 +725,7 @@ public class SeyirPlayerActivity extends Activity {
         if (playerView != null) playerView.setPlayer(null);
         if (controllerFuture != null) MediaController.releaseFuture(controllerFuture);
         active = false;
+        if (currentActivity == this) currentActivity = null;
         controller = null;
         super.onDestroy();
     }
