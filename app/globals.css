@@ -583,3 +583,44 @@ html,body{background:var(--bg);color:var(--text)}
  .watch-page .player-pro-tools label,.watch-page .player-pro-tools button{font-size:11px;padding:8px 10px}
  .watch-page .watch-queue{max-height:38vh}
 }
+
+/* Seyir watch screen: stable top bar, full-width video, clean responsive layout */
+.watch-topbar{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:54px;padding:7px 0 12px;border-bottom:1px solid var(--line);margin-bottom:14px}
+.watch-topbar>span{display:flex;align-items:center;gap:8px;font-weight:900;font-size:16px;letter-spacing:-.4px;color:var(--text)}
+.watch-topbar>span img{width:27px;height:27px;object-fit:contain}
+.watch-topbar>span small{font-size:9px;letter-spacing:1px;color:var(--muted)}
+.watch-topbar-spacer{width:100px}
+.watch-back{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--line);border-radius:11px;padding:9px 12px;background:var(--surface-2);color:var(--text);font-size:12px;font-weight:800}
+.watch-page .player{grid-template-columns:minmax(0,1fr) minmax(280px,340px);column-gap:22px;row-gap:12px}
+.watch-page .video-stage{grid-column:1;max-height:none;aspect-ratio:16/9}
+.watch-page .player video{max-height:none;height:100%;aspect-ratio:16/9;object-fit:contain}
+.watch-page .watch-title-row{margin:4px 0 8px}
+.watch-page .watch-queue{grid-column:2;grid-row:3 / span 20;align-self:start;max-height:calc(100dvh - 110px);overflow:auto}
+.watch-page .player-pro-tools{margin:4px 0}
+.watch-mode>.mobile{display:none!important}
+@media(max-width:900px){
+ .watch-page .player{display:flex;flex-direction:column;gap:10px;padding:0 12px 24px}
+ .watch-topbar{width:100%;min-height:50px;margin:0 0 4px;padding:6px 0 10px}
+ .watch-topbar>span{font-size:14px}
+ .watch-topbar>span small{display:none}
+ .watch-topbar-spacer{display:none}
+ .watch-back{padding:8px 10px;font-size:11px}
+ .watch-page .video-stage{width:100%;max-height:none;aspect-ratio:16/9}
+ .watch-page .player video{width:100%;height:auto;max-height:56vh;aspect-ratio:16/9}
+ .watch-page .watch-title-row{width:100%;margin:4px 0 0}
+ .watch-page .watch-title{font-size:17px;margin:0 0 7px}
+ .watch-page .watch-queue{width:100%;max-height:none;margin:0;overflow:visible}
+ .watch-page .player-pro-tools{width:100%;margin:4px 0;padding:8px}
+ .watch-page .player-actions,.watch-page .watch-navigation,.watch-page .description-card{width:100%;margin-left:0;margin-right:0}
+ .watch-page .seek-row{width:100%;margin-left:0;margin-right:0}
+}
+@media(max-width:520px){
+ .watch-page .player{padding-left:0;padding-right:0}
+ .watch-topbar{padding-left:12px;padding-right:12px}
+ .watch-page .video-stage{border-radius:0}
+ .watch-page .player video{max-height:52vh;border-radius:0}
+ .watch-page .watch-title-row,.watch-page .player-pro-tools,.watch-page .player-actions,.watch-page .watch-navigation,.watch-page .description-card,.watch-page .watch-queue,.watch-page .seek-row,.watch-page .error{margin-left:12px;margin-right:12px;width:calc(100% - 24px)}
+ .watch-page .watch-queue{max-height:none}
+}
+:root[data-theme="amoled-dark"] .watch-topbar{border-color:#292b3a}
+:root[data-theme="amoled-dark"] .watch-back{background:#191a27;border-color:#292b3a;color:#f2f3fa}
