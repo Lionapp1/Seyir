@@ -66,64 +66,6 @@ public class SeyirBackgroundAudioPlugin extends Plugin {
     }
 
     @PluginMethod
-    public void playVideo(PluginCall call) {
-        String url = call.getString("url");
-        if (url == null || url.trim().isEmpty()) { call.reject("Video akışı adresi bulunamadı."); return; }
-        Intent service = new Intent(getContext(), SeyirMediaService.class);
-        service.setAction(SeyirMediaService.ACTION_PLAY);
-        String videoTitle = call.getString("title");
-        String artist = call.getString("artist");
-        String artwork = call.getString("artwork");
-        String mimeType = call.getString("mimeType");
-        service.putExtra("url", url);
-        service.putExtra("videoId", call.getString("videoId") == null ? "" : call.getString("videoId"));
-        service.putExtra("title", videoTitle == null ? "Seyir" : videoTitle);
-        service.putExtra("artist", artist == null ? "Seyir" : artist);
-        service.putExtra("artwork", artwork == null ? "" : artwork);
-        service.putExtra("mimeType", mimeType == null ? "" : mimeType);
-        service.putExtra("candidates", call.getString("candidates") == null ? "[]" : call.getString("candidates"));
-        service.putExtra("queue", call.getString("queue") == null ? "[]" : call.getString("queue"));
-        service.putExtra("index", call.getInt("index", 0));
-        final Handler handler = new Handler(Looper.getMainLooper());
-        final Runnable timeout = () -> {
-            SeyirMediaService.setPlaybackCallback(null);
-            getContext().stopService(new Intent(getContext(), SeyirMediaService.class));
-            SeyirPlayerActivity.closeAfterPlaybackFailure();
-            call.reject("Video 25 saniye içinde başlatılamadı. Diğer kaynak denenebilir.");
-        };
-        SeyirMediaService.setPlaybackCallback(new SeyirMediaService.PlaybackCallback() {
-            @Override public void onReady() {
-                handler.removeCallbacks(timeout);
-                getActivity().runOnUiThread(call::resolve);
-            }
-            @Override public void onError(String message) {
-                handler.removeCallbacks(timeout);
-                getActivity().runOnUiThread(() -> {
-                    getContext().stopService(new Intent(getContext(), SeyirMediaService.class));
-                    SeyirPlayerActivity.closeAfterPlaybackFailure();
-                    call.reject(message);
-                });
-            }
-        });
-        handler.postDelayed(timeout, 25000);
-        try {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) getContext().startForegroundService(service);
-            else getContext().startService(service);
-            Intent activity = new Intent(getContext(), SeyirPlayerActivity.class);
-            activity.putExtra("title", videoTitle == null ? "Seyir" : videoTitle);
-            activity.putExtra("videoId", call.getString("videoId") == null ? "" : call.getString("videoId"));
-            activity.putExtra("candidates", call.getString("candidates") == null ? "[]" : call.getString("candidates"));
-            activity.putExtra("queue", call.getString("queue") == null ? "[]" : call.getString("queue"));
-            activity.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-            if (!SeyirPlayerActivity.isOpen()) getContext().startActivity(activity);
-        } catch (Exception error) {
-            handler.removeCallbacks(timeout);
-            SeyirMediaService.setPlaybackCallback(null);
-            call.reject("Yerel Media3 oynatıcı başlatılamadı: " + error.getMessage());
-        }
-    }
-
-    @PluginMethod
     public void installUpdate(PluginCall call) {
         String url = call.getString("url");
         if (url == null || !url.startsWith("https://")) {
