@@ -517,3 +517,37 @@ html,body{background:var(--bg);color:var(--text)}
 :root[data-theme="amoled-dark"] .vtitle{color:#f2f3fa}
 :root[data-theme="amoled-dark"] .watch-page .player-actions button,:root[data-theme="amoled-dark"] .watch-navigation button,:root[data-theme="amoled-dark"] .watch-page .description,:root[data-theme="amoled-dark"] .watch-queue{background:#11121b;color:#f2f3fa;border-color:#292b3a}
 :root[data-theme="amoled-dark"] .fallback-player,:root[data-theme="amoled-dark"] .native-player-card{background:#11121b;color:#f2f3fa;border-color:#292b3a}
+
+
+/* SEYIR PLAYER EXPERIENCE — responsive controls and performance */
+.player-pro-tools{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin:13px 0 4px;padding:10px 12px;border:1px solid var(--line);border-radius:14px;background:var(--surface);box-shadow:var(--shadow)}
+.player-pro-tools label{display:flex;align-items:center;gap:7px;min-height:34px;padding:0 8px;color:var(--muted);font-size:11px;font-weight:700}
+.player-pro-tools label svg{color:var(--accent)}
+.player-pro-tools select{max-width:150px;border:1px solid var(--line);border-radius:9px;background:var(--surface-2);color:var(--text);padding:8px 9px;font:700 11px inherit;outline:none}
+.player-pro-tools button{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:35px;padding:8px 11px;border:1px solid var(--line);border-radius:10px;background:var(--surface-2);color:var(--text);font-size:11px;font-weight:750}
+.player-pro-tools button:hover{border-color:#c7c2ff;background:var(--soft);color:var(--accent)}
+.video-stage video{display:block;width:100%;max-height:76vh;aspect-ratio:16/9;object-fit:contain;background:#050509}
+.watch-page .video-stage{overflow:hidden;background:#050509}
+.watch-page .seek-row input{accent-color:var(--accent)}
+.watch-page .player-pro-tools{position:relative;z-index:2}
+.watch-page .watch-queue{background:var(--surface)}
+.watch-page .queue-item{transition:background .16s,transform .16s}
+.watch-page .queue-item:hover{background:var(--soft);transform:translateX(2px)}
+.card{content-visibility:auto;contain-intrinsic-size:260px}
+.thumb img{display:block;aspect-ratio:16/9;object-fit:cover}
+@media(min-width:701px){
+ .watch-page .player{max-width:1540px;margin:0 auto}
+ .watch-page .video-stage{min-width:0}
+ .theater-mode .watch-page .player{grid-template-columns:minmax(0,1fr);max-width:1500px}
+ .theater-mode .watch-page .video-stage{width:100%}
+ .theater-mode .watch-page .video-stage video{max-height:82vh}
+}
+@media(max-width:700px){
+ .player-pro-tools{margin:8px 10px 2px;padding:8px;gap:6px;border-radius:12px}
+ .player-pro-tools label{gap:5px;padding:0 4px;font-size:10px}
+ .player-pro-tools select{max-width:112px;padding:7px 6px;font-size:10px}
+ .player-pro-tools button{min-height:34px;padding:7px 9px;font-size:10px}
+ .video-stage video{max-height:58vh;aspect-ratio:16/9}
+}
+:root[data-theme="amoled-dark"] .player-pro-tools{background:#11121b;border-color:#292b3a}
+:root[data-theme="amoled-dark"] .player-pro-tools select,:root[data-theme="amoled-dark"] .player-pro-tools button{background:#191a27;border-color:#292b3a;color:#f2f3fa}
