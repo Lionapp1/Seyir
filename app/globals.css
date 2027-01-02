@@ -555,3 +555,31 @@ html,body{background:var(--bg);color:var(--text)}
 
 /* Açılış ekranı — hızlı, sade ve cihaz dostu. */
 .splash-screen{position:fixed;inset:0;z-index:10000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:13px;background:radial-gradient(ellipse at 50% 38%,rgba(70,105,210,.22),transparent 48%),#090e1b;color:#f8faff;animation:splash-in .28s ease-out both}.splash-mark{width:104px;height:104px;border-radius:30px;overflow:hidden;box-shadow:0 18px 55px rgba(42,111,226,.32),0 0 0 1px rgba(255,255,255,.13)}.splash-mark img{width:100%;height:100%;display:block}.splash-screen>strong{font-size:31px;letter-spacing:-1.2px;font-weight:850}.splash-screen>span{font-size:13px;color:#aebbd4;letter-spacing:.2px}.splash-progress{width:108px;height:3px;border-radius:10px;background:rgba(255,255,255,.13);overflow:hidden;margin-top:14px}.splash-progress i{display:block;width:42%;height:100%;border-radius:10px;background:linear-gradient(90deg,#8b7bff,#39d6ce);animation:splash-load 1.25s ease-in-out forwards}@keyframes splash-load{from{transform:translateX(-115%)}to{transform:translateX(250%)}}@keyframes splash-in{from{opacity:0}to{opacity:1}}@media(prefers-reduced-motion:reduce){.splash-screen,.splash-progress i{animation:none}}
+
+
+/* Watch page cleanup: one action row, balanced tablet layout */
+.watch-controls{display:none!important}
+.watch-title-row{grid-column:1;display:flex;align-items:center;justify-content:space-between;gap:14px;min-width:0;margin:14px 0 8px}
+.watch-title-row>div{min-width:0}
+.watch-title-row .watch-title{margin:0 0 8px;overflow-wrap:anywhere}
+.watch-title-row .watch-channel{margin:0}
+.watch-close{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;gap:7px;border:1px solid var(--line);border-radius:11px;padding:10px 13px;background:var(--surface-2);color:var(--text);font-size:12px;font-weight:700}
+.watch-page .video-stage,.watch-page .status,.watch-page .error{grid-column:1}
+.watch-page .watch-queue{grid-column:2;grid-row:2 / span 16}
+.watch-page .player-pro-tools{grid-column:1;display:flex;flex-wrap:wrap;gap:9px;align-items:center}
+.watch-page .player-pro-tools label,.watch-page .player-pro-tools button{min-height:38px}
+.watch-page .error{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:10px 0;padding:14px 16px;border:1px solid #e9c89e;border-radius:12px;background:#fff6e9;color:#805020;font-size:13px;line-height:1.5}
+.watch-page .error button{flex:0 0 auto;border:0;border-radius:9px;padding:9px 14px;background:#5369e8;color:#fff;font-size:12px;font-weight:800}
+.splash-screen{display:none!important}
+@media(max-width:900px){
+ .watch-page .player{grid-template-columns:minmax(0,1fr);row-gap:12px}
+ .watch-page .video-stage,.watch-page .status,.watch-page .error,.watch-page .watch-title-row,.watch-page .player-pro-tools,.watch-page .seek-row,.watch-page .watch-title-row,.watch-page .player-actions,.watch-page .watch-navigation,.watch-page .description-card{grid-column:1}
+ .watch-page .watch-queue{grid-column:1;grid-row:auto;max-height:45vh}
+}
+@media(max-width:600px){
+ .watch-title-row{align-items:flex-start}
+ .watch-close{padding:8px 10px;font-size:11px}
+ .watch-page .player-pro-tools{gap:7px}
+ .watch-page .player-pro-tools label,.watch-page .player-pro-tools button{font-size:11px;padding:8px 10px}
+ .watch-page .watch-queue{max-height:38vh}
+}
