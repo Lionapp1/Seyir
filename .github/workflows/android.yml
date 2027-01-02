@@ -8,8 +8,9 @@ on:
 permissions:
   contents: write
 concurrency:
-  group: seyir-android-release
-  cancel-in-progress: true
+  # PR builds must never cancel a main-branch release build.
+  group: seyir-android-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: false
 jobs:
   build-apk:
     runs-on: ubuntu-latest
@@ -84,21 +85,54 @@ jobs:
           if-no-files-found: error
           retention-days: 30
       - name: GitHub Release yayımla
-        if: github.event_name != 'pull_request'
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: v0.1.${{ github.run_number }}
-          name: Seyir v0.1.${{ github.run_number }}
-          target_commitish: ${{ github.sha }}
-          generate_release_notes: true
-          fail_on_unmatched_files: true
-          files: android/app/build/outputs/apk/debug/app-debug.apk
-          body: |
-            ## Seyir Android
-            - Otomatik sürüm numarası: `0.1.${{ github.run_number }}`
-            - Android telefon ve tablet APK'sı.
-            - CI APK'ları kalıcı debug imzasıyla üretilir; önceki test kurulumunun üzerine yüklenebilir.
-            - Play Store dağıtımı için özel ve gizli release imza anahtarı gerekir.
+        if: (github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          TAG="v0.1.${GITHUB_RUN_NUMBER}"
+          APK="android/app/build/outputs/apk/debug/app-debug.apk"
+          for attempt in 1 2 3; do
+            echo "Release ${TAG} yayınlama denemesi: ${attempt}/3"
+            if gh release view "${TAG}" >/dev/null 2>&1; then
+              if gh release upload "${TAG}" "${APK}" --clobber; then
+                break
+              fi
+            else
+              if gh release create "${TAG}" "${APK}" \
+                --title "Seyir ${TAG#v}" \
+                --generate-notes \
+                --target "${GITHUB_SHA}" \
+                --notes "## Seyir Android
+          - Sürüm: ${TAG#v}
+          - Android telefon ve tablet APK'sı.
+          - CI APK'sı kalıcı debug imzasıyla üretilir; önceki test kurulumunun üzerine yüklenebilir.
+          - Play Store dağıtımı için özel release imza anahtarı gerekir."; then
+                break
+              fi
+            fi
+            if [ "${attempt}" -eq 3 ]; then
+              echo "::error::GitHub Release üç denemede yayımlanamadı."
+              exit 1
+            fi
+            sleep 10
+          done
+      - name: GitHub Release ve APK yüklemesini doğrula
+        if: (github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          TAG="v0.1.${GITHUB_RUN_NUMBER}"
+          gh release view "${TAG}" --json url,assets --jq '
+            if ([.assets[].name] | any(. == "app-debug.apk"))
+            then "Release doğrulandı: " + .url
+            else error("Release var ancak app-debug.apk eksik")
+            end
+          ' | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Derleme özeti
         run: |
-          echo "Seyir v0.1.${{ github.run_number }} APK üretildi ve GitHub Release yayımlandı." >> "$GITHUB_STEP_SUMMARY"
+          echo "Seyir v0.1.${{ github.run_number }} APK derlemesi tamamlandı." >> "$GITHUB_STEP_SUMMARY"
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            echo "PR kontrol derlemesi: Release oluşturulmaz. Release, main dalına birleştirme sonrası ayrı push çalıştırmasında yayımlanır." >> "$GITHUB_STEP_SUMMARY"
+          fi
