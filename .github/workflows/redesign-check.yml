@@ -40,23 +40,39 @@ jobs:
           npx cap add android
           npx cap sync android
           python3 scripts/patch_android.py
-      - name: CI debug imza anahtarını oluştur
+      - name: Kalıcı APK imza anahtarını geri yükle
+        id: signing_cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: seyir-debug-signing-v1
+      - name: Sabit debug imzasını hazırla
         run: |
           mkdir -p "$HOME/.android"
-          keytool -genkeypair -v \
-            -keystore "$HOME/.android/debug.keystore" \
-            -storepass android \
-            -alias androiddebugkey \
-            -keypass android \
-            -keyalg RSA \
-            -keysize 2048 \
-            -validity 10000 \
-            -dname "CN=Android Debug,O=Android,C=US"
+          if [ ! -f "$HOME/.android/debug.keystore" ]; then
+            keytool -genkeypair -v -keystore "$HOME/.android/debug.keystore" \
+              -storepass android -alias androiddebugkey -keypass android \
+              -dname "CN=Seyir Debug, OU=Android, O=Seyir, L=Ankara, ST=Ankara, C=TR" \
+              -keyalg RSA -keysize 2048 -validity 10000
+          fi
       - name: Android debug APK derle
         run: |
           cd android
           chmod +x gradlew
           ./gradlew assembleDebug
+      - name: APK imzasını ve paket kimliğini doğrula
+        run: |
+          APK="android/app/build/outputs/apk/debug/app-debug.apk"
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs "$APK" | tee /tmp/seyir-signature.txt
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" | grep -E "^(package:|application-label:)"
+          KEY_FP="$(keytool -list -v -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey | awk -F'SHA256: ' '/SHA256:/{print $2; exit}' | tr -d ':[:space:]' | tr '[:upper:]' '[:lower:]')"
+          APK_FP="$(awk -F'digest: ' '/Signer #1 certificate SHA-256 digest:/{print $2; exit}' /tmp/seyir-signature.txt | tr -d '[:space:]' | tr '[:upper:]' '[:lower:]')"
+          if [ -z "$KEY_FP" ] || [ "$KEY_FP" != "$APK_FP" ]; then
+            echo "::error::APK beklenen kalıcı imza anahtarıyla imzalanmadı."
+            exit 1
+          fi
+          echo "Stable signing fingerprint: $APK_FP" >> "$GITHUB_STEP_SUMMARY"
+          echo "Signing cache hit: ${{ steps.signing_cache.outputs.cache-hit }}" >> "$GITHUB_STEP_SUMMARY"
       - name: APK artifact yükle
         uses: actions/upload-artifact@v4
         with:
