@@ -164,7 +164,7 @@ public class SeyirPlayerActivity extends Activity {
         close.setBackgroundColor(Color.TRANSPARENT);
         close.setColorFilter(Color.WHITE);
         top.addView(close, new LinearLayout.LayoutParams(dp(44), dp(44)));
-        close.setOnClickListener(v -> { if (hasActiveVideo()) minimizePlayer(); else finish(); });
+        close.setOnClickListener(v -> { stopService(new android.content.Intent(this, SeyirMediaService.class)); finish(); });
         TextView heading = new TextView(this);
         heading.setText(title);
         heading.setTextColor(Color.WHITE);
