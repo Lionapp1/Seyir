@@ -40,7 +40,7 @@ export default function Page(){
   const excluded=failedStreamApisRef.current[id]||[];
   const cached=responseCache.get(path);if(cached&&Date.now()-cached.at<90000){const cachedBase=String(cached.data?.__seyirApiBase||"");if(!cachedBase||!excluded.includes(cachedBase))return cached.data;responseCache.delete(path);}
   const instances=await discoverPipedApis();
-  const available=instances.filter(base=>!excluded.includes(base));
+  const available=instances.filter(base=>!excluded.includes(base)).slice(0,8);
   const attempts=available.map((base)=>async (signal:AbortSignal)=>{
    const cleanBase=base.endsWith("/")?base.slice(0,-1):base;
    const response=await fetch(cleanBase+path,{headers:{Accept:"application/json"},signal,cache:"no-store"});
