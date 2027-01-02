@@ -85,11 +85,14 @@ jobs:
           if-no-files-found: error
           retention-days: 30
       - name: GitHub Release yayımla
-        if: (github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
+          if [ "${GITHUB_EVENT_NAME}" = "pull_request" ] || [ "${GITHUB_REF}" != "refs/heads/main" ]; then
+            echo "Bu bir PR/ana dal dışı kontrol derlemesi; Release yayımlamak bu çalışmanın kapsamında değil." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
           TAG="v0.1.${GITHUB_RUN_NUMBER}"
           APK="android/app/build/outputs/apk/debug/app-debug.apk"
           for attempt in 1 2 3; do
@@ -118,11 +121,14 @@ jobs:
             sleep 10
           done
       - name: GitHub Release ve APK yüklemesini doğrula
-        if: (github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
+          if [ "${GITHUB_EVENT_NAME}" = "pull_request" ] || [ "${GITHUB_REF}" != "refs/heads/main" ]; then
+            echo "PR kontrolünde Release beklenmez; doğrulama ana dal yayımlama çalışmasında yapılır." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
           TAG="v0.1.${GITHUB_RUN_NUMBER}"
           gh release view "${TAG}" --json url,assets --jq '
             if ([.assets[].name] | any(. == "app-debug.apk"))
